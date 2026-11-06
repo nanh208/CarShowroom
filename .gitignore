@@ -1,6 +1,5 @@
 HELP.md
 target/
-run.bat
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
@@ -32,10 +31,28 @@ build/
 
 ### VS Code ###
 .vscode/
-
-# Automation schedule and logs
+node_modules/
+dist/
+*.db
+data/
+database/backups/
+*.bak
+backend/uploads/
+uploads/
+playwright-report/
+test-results/
+frontend/playwright-report/
+frontend/test-results/
 *.log
-scripts/*.log
-scripts/push_history.log
-scripts/schedule_state.json
+scratch/
 
+ly/
+
+.env.payment.sandbox
+.env.integrations
+.env.mssql
+~$*
+carshowroom-learning-map/
+zalo-qr-bridge/node_modules/
+zalo-qr-bridge/.zalo-session.json
+zalo-qr-bridge/.zalo-threads.json
