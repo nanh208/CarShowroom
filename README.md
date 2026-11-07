@@ -2,7 +2,8 @@
 
 Website thương mại điện tử và điều hành bán lẻ **xe đồ chơi**: xe mô hình die-cast, xe RC, xe trưng bày, bộ kit và phụ kiện RC (pin, tay khiển, bánh xe), kèm **đấu giá hàng hiếm**, **thanh toán qua cổng Sandbox / VietQR đối soát thật**, **đăng nhập Google / Facebook**, **thông báo Email HTML qua Gmail SMTP**, và **Bot Đa Kênh (Zalo cá nhân QR · Telegram · Discord)**.
 
-> **Repository:** https://github.com/nanh208/CarShowroom-copy (nhánh chính `manh` · nhánh phát triển `feature/model-car-shop`)
+> **Nhánh Git chứa mã nguồn mới nhất:** `feature/model-car-shop`  
+> Link trực tiếp trên GitHub: **https://github.com/nanh208/CarShowroom/tree/feature/model-car-shop**
 
 ---
 
