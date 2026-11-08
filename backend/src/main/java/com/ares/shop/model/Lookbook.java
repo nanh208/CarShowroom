@@ -2,7 +2,6 @@ package com.ares.shop.model;
 import jakarta.persistence.*;
 import java.time.*;
 import java.util.*;
-
 /** Bộ sưu tập / lookbook do shop tuyển chọn. */
 @Entity
 public class Lookbook {

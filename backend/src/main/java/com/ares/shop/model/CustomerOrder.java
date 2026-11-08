@@ -1,10 +1,8 @@
 package com.ares.shop.model;
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.*;
-
 @Entity @Table(name = "orders")
 public class CustomerOrder {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) public Long id;
@@ -46,25 +44,20 @@ public class CustomerOrder {
     public Long hazardousFee;
     public Boolean hasHazardous;
     @Column(length = 500) public String hazardousNote;
-
     /** Kênh bán hàng: ONLINE (website/app) hoặc POS (bán trực tiếp tại showroom quầy). */
     public String channel = "ONLINE";
-
     /** Nhân viên bán hàng / tư vấn phụ trách đơn. */
     public Long staffId;
     public String staffName;
-
     /** Thưởng hoa hồng nhân viên cho đơn này. */
     public Long commissionAmount = 0L;
     public Double commissionRate = 0.0;
     public String commissionStatus = "PENDING"; // PENDING, APPROVED, PAID
-
     /** Nghiệp vụ POS bán tại quầy. */
     public String posPaymentMethod;
     public Long cashGiven = 0L;
     public Long cashChange = 0L;
     public Long shiftId;
-
     /** Xuất hóa đơn VAT điện tử cho khách hàng / doanh nghiệp tại quầy. */
     public Boolean requireVatInvoice = false;
     public String companyName;
@@ -72,12 +65,10 @@ public class CustomerOrder {
     public String companyAddress;
     public String companyEmail;
     public Long vatAmount = 0L;
-
     /** Thẩm quyền quản lý: Phê duyệt chiết khấu đặc quyền & Ghi chú quản lý. */
     public Long managerDiscountAmount = 0L;
     public String managerDiscountReason;
     public String managerApprovedBy;
-
     /** Mốc thời gian từng trạng thái để hiển thị timeline theo dõi đơn. */
     @ElementCollection(fetch = FetchType.EAGER) public Map<String, LocalDateTime> timeline = new LinkedHashMap<>();
 }

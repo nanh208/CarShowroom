@@ -1,9 +1,7 @@
 package com.ares.shop.model;
-
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.*;
-
 @Entity
 public class Banner {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) public Long id;

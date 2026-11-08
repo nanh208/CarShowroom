@@ -1,5 +1,4 @@
 package com.ares.shop.model;
-
 public final class Enums {
     private Enums() {}
     public enum Role { USER, STAFF, ADMIN }

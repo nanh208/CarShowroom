@@ -1,7 +1,5 @@
 package com.ares.shop.model;
-
 import jakarta.persistence.*;
-
 /** Danh mục: nhóm TOY (Xe Model, Xe RC, Xe Trưng Bày, Lắp ráp) hoặc ACCESSORY (Pin, Khiển RC, Bánh xe RC...). */
 @Entity
 public class Category {

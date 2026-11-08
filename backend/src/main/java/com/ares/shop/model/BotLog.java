@@ -2,7 +2,6 @@ package com.ares.shop.model;
 import jakarta.persistence.*;
 import java.time.*;
 import java.util.*;
-
 /** Nhật ký hội thoại với trợ lý ảo (để xem lại & cải thiện ý định). */
 @Entity @Table(indexes = @Index(columnList = "session"))
 public class BotLog {

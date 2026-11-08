@@ -1,7 +1,5 @@
 package com.ares.shop.model;
-
 import jakarta.persistence.*;
-
 @Entity
 public class Brand {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) public Long id;

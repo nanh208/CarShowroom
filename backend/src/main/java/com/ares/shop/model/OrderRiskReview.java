@@ -1,8 +1,6 @@
 package com.ares.shop.model;
-
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-
 @Entity
 @Table(name = "order_risk_reviews")
 public class OrderRiskReview {

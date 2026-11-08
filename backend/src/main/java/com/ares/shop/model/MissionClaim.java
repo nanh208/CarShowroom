@@ -1,8 +1,6 @@
 package com.ares.shop.model;
-
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-
 @Entity
 @Table(name = "mission_claims", uniqueConstraints = @UniqueConstraint(columnNames = {"userId", "missionCode"}))
 public class MissionClaim {

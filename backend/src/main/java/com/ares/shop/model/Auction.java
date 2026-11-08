@@ -1,10 +1,8 @@
 package com.ares.shop.model;
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.*;
-
 /** Phiên đấu giá xe hiếm. */
 @Entity
 public class Auction {
@@ -30,7 +28,6 @@ public class Auction {
     @ManyToOne(fetch = FetchType.EAGER) public User winner;
     public String orderCode;
     public LocalDateTime createdAt = LocalDateTime.now();
-
     public Enums.AuctionStatus getStatus() {
         LocalDateTime now = LocalDateTime.now();
         if (cancelled) return Enums.AuctionStatus.CANCELLED;
@@ -38,6 +35,5 @@ public class Auction {
         if (endTime != null && !now.isBefore(endTime)) return Enums.AuctionStatus.ENDED;
         return Enums.AuctionStatus.LIVE;
     }
-
     public long getNextMinBid() { return bidCount == 0 ? startPrice : currentPrice + minIncrement; }
 }

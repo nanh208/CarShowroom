@@ -2,7 +2,6 @@ package com.ares.shop.model;
 import jakarta.persistence.*;
 import java.time.*;
 import java.util.*;
-
 /** Ý định chatbot do admin cấu hình: từ khoá (phân tách dấu phẩy, không dấu cũng được) → câu trả lời + gợi ý nhanh. */
 @Entity
 public class ChatIntent {
