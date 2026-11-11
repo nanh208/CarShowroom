@@ -1,5 +1,4 @@
 package com.ares.shop.security;
-
 import com.ares.shop.repo.UserRepo;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
@@ -8,17 +7,13 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-
 import java.io.IOException;
 import java.util.List;
-
 @Component
 public class JwtFilter extends OncePerRequestFilter {
     private final JwtService jwt;
     private final UserRepo users;
-
     public JwtFilter(JwtService jwt, UserRepo users) { this.jwt = jwt; this.users = users; }
-
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
         String h = req.getHeader("Authorization");

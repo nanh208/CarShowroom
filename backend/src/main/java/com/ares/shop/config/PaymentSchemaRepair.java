@@ -1,15 +1,12 @@
 package com.ares.shop.config;
-
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
-
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.util.List;
-
 /**
  * Schema compatibility helper:
  * - On H2 (tests/legacy): widens legacy ENUM columns on orders.payment_method.
@@ -19,11 +16,9 @@ import java.util.List;
 public class PaymentSchemaRepair {
     private static final Logger log = LoggerFactory.getLogger(PaymentSchemaRepair.class);
     private final JdbcTemplate jdbc;
-
     public PaymentSchemaRepair(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
-
     @PostConstruct
     public void repairSchema() {
         String dbProduct = detectDbProduct();
@@ -38,7 +33,6 @@ public class PaymentSchemaRepair {
             repairLegacyH2PaymentMethodColumn();
         }
     }
-
     private String detectDbProduct() {
         DataSource ds = jdbc.getDataSource();
         if (ds == null) return "";
@@ -49,7 +43,6 @@ public class PaymentSchemaRepair {
             return "";
         }
     }
-
     private void ensureMssqlFilteredUniqueIndex(String table, String column, String indexName) {
         try {
             String sql = "IF OBJECT_ID(N'dbo.[" + table + "]', N'U') IS NOT NULL " +
@@ -61,7 +54,6 @@ public class PaymentSchemaRepair {
             log.debug("MSSQL filtered index {} skipped: {}", indexName, e.getMessage());
         }
     }
-
     private void repairLegacyH2PaymentMethodColumn() {
         try {
             jdbc.execute("ALTER TABLE orders ALTER COLUMN payment_method VARCHAR(32)");
@@ -69,7 +61,6 @@ public class PaymentSchemaRepair {
         } catch (Exception e) {
             log.debug("orders.payment_method alter skipped: {}", e.getMessage());
         }
-
         try {
             List<String> constraints = jdbc.queryForList(
                     "SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.CONSTRAINTS " +

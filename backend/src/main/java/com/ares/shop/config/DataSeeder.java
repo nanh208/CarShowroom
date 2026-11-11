@@ -1,15 +1,12 @@
 package com.ares.shop.config;
-
 import com.ares.shop.model.*;
 import com.ares.shop.repo.*;
 import com.ares.shop.service.OrderService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-
 import java.time.*;
 import java.util.*;
-
 /** Dữ liệu mẫu cửa hàng xe đồ chơi ARES Toys. Chỉ chạy khi DB trống. */
 @Component
 @org.springframework.core.annotation.Order(0)
@@ -17,14 +14,10 @@ public class DataSeeder implements CommandLineRunner {
     private static final long K = 1_000L;
     /** Số ảnh có sẵn cho mỗi sản phẩm trong /images/toys/{slug}-{i}.jpg */
     private static final Map<String, Integer> IMG = parse("{\"hw-r34\": 3, \"hw-911\": 2, \"hw-monster\": 2, \"minigt-huracan\": 2, \"minigt-supra\": 2, \"tomica-lc\": 1, \"tomica-nsx\": 3, \"maisto-mustang\": 2, \"maisto-aventador\": 2, \"bburago-sf90\": 3, \"bburago-chiron\": 2, \"maisto-911\": 3, \"bburago-f40\": 2, \"kyosho-countach\": 3, \"norev-ds\": 2, \"minichamps-f1\": 2, \"lego-911\": 1, \"lego-chiron\": 3, \"lego-mustang\": 2, \"tamiya-mini4wd\": 3, \"tamiya-kit-gtr\": 2, \"traxxas-slash\": 3, \"traxxas-xmaxx\": 1, \"traxxas-trx4\": 3, \"tamiya-grasshopper\": 1, \"tamiya-scorcher\": 1, \"tamiya-beetle\": 2, \"kyosho-miniz\": 3, \"kyosho-inferno\": 1, \"wltoys-144001\": 2, \"wltoys-crawler\": 1, \"rc-drift\": 3, \"lipo-2s\": 2, \"lipo-3s\": 2, \"nimh\": 2, \"charger\": 3, \"flysky\": 2, \"futaba\": 3, \"wheels-sc\": 2, \"wheels-drift\": 2, \"brushless\": 2, \"display-case\": 2}");
-
     private final UserRepo users; private final BrandRepo brands; private final ProductRepo products; private final ReviewRepo reviews;
     private final PromotionRepo promos; private final AuctionRepo auctions; private final PasswordEncoder enc; private final CategoryRepo categories;
     private final VariantRepo variants; private final FlashSaleRepo flash; private final BannerRepo banners; private final QuestionRepo questions;
     private final OrderService orderService; private final OrderRepo orders; private final TicketRepo tickets; private final AddressRepo addresses;
-    @org.springframework.beans.factory.annotation.Autowired private com.ares.shop.repo.PosShiftRepo posShifts;
-    @org.springframework.beans.factory.annotation.Autowired private com.ares.shop.repo.StaffCommissionTxRepo commissionTxRepo;
-
     public DataSeeder(UserRepo users, BrandRepo brands, ProductRepo products, ReviewRepo reviews, PromotionRepo promos, AuctionRepo auctions,
                       PasswordEncoder enc, CategoryRepo categories, VariantRepo variants, FlashSaleRepo flash, BannerRepo banners,
                       QuestionRepo questions, OrderService orderService, OrderRepo orders, TicketRepo tickets, AddressRepo addresses) {
@@ -32,13 +25,11 @@ public class DataSeeder implements CommandLineRunner {
         this.enc = enc; this.categories = categories; this.variants = variants; this.flash = flash; this.banners = banners; this.questions = questions;
         this.orderService = orderService; this.orders = orders; this.tickets = tickets; this.addresses = addresses;
     }
-
     private static Map<String, Integer> parse(String json) {
         Map<String, Integer> m = new HashMap<>();
         for (String kv : json.replaceAll("[{} \"]", "").split(",")) { String[] x = kv.split(":"); m.put(x[0], Integer.parseInt(x[1])); }
         return m;
     }
-
     @Override
     public void run(String... args) {
         if (users.count() == 0) {
@@ -62,7 +53,6 @@ public class DataSeeder implements CommandLineRunner {
         if (orders.count() < 15) seedHistoricalOrders();
         ensureStaffAndPosSeed();
     }
-
     private void seedCategories() {
         String[][] c = {{"MODEL", "Xe Model", "TOY", "hw-r34"}, {"RC", "Xe RC", "TOY", "traxxas-slash"}, {"DISPLAY", "Xe Trưng Bày", "TOY", "kyosho-countach"},
                 {"KIT", "Lắp ráp & Kit", "TOY", "lego-chiron"}, {"APPAREL", "Thời trang & Phụ kiện", "ACCESSORY", "apparel-polo"}, {"BATTERY", "Pin & Sạc", "ACCESSORY", "lipo-2s"}, {"REMOTE", "Khiển RC", "ACCESSORY", "futaba"},
@@ -70,7 +60,6 @@ public class DataSeeder implements CommandLineRunner {
         int i = 0;
         for (String[] r : c) { Category x = new Category(); x.code = r[0]; x.name = r[1]; x.grp = r[2]; x.image = r[3].startsWith("apparel") ? "/images/apparel/polo-black.svg" : ("/images/toys/" + r[3] + "-0.jpg"); x.sortOrder = i++; categories.save(x); }
     }
-
     private Map<String, Brand> brandMap() {
         Map<String, Brand> b = new LinkedHashMap<>();
         for (String[] r : new String[][]{
@@ -96,7 +85,6 @@ public class DataSeeder implements CommandLineRunner {
         }
         return b;
     }
-
     // slug | tên | hãng | danh mục | tỷ lệ | tuổi | giá (nghìn) | giá cũ | tồn | đã bán | bảo hành (tháng) | chất liệu | cờ (F=nổi bật, N=mới) | mô tả
     private static final String[] P = {
         "ares-polo|Áo Polo Đua Xe ARES Racing Team|ARES Parts|APPAREL|Free|12|450|550|60|38|0|Vải thun cá sấu Poly cao cấp, thoáng khí|F|Áo polo đồng phục đội đua ARES Motorsport với logo in nổi 3D, cúc dập chìm, form tôn dáng thể thao chuẩn racing.",
@@ -145,7 +133,6 @@ public class DataSeeder implements CommandLineRunner {
         "brushless|Combo motor Brushless 3650 + ESC 60A|ARES Parts|PART||14|1190||12|27|3|Kim loại|N|Nâng cấp xe 1:10 lên brushless, ESC chống nước.",
         "display-case|Hộp trưng bày mica 1:64 (20 ô)|ARES Parts|PART|1:64|3|250||50|160|0|Mica + gỗ|N|Tủ treo tường chống bụi cho bộ sưu tập Hot Wheels, Mini GT, Tomica."
     };
-
     private void seedProducts() {
         Map<String, Brand> b = brandMap();
         int n = 0;
@@ -200,9 +187,7 @@ public class DataSeeder implements CommandLineRunner {
         variants(find("flysky"), new Object[][]{{"Tay khiển + 1 receiver", null, 690, 14}, {"Tay khiển + 2 receiver", null, 850, 8}});
         variants(find("display-case"), new Object[][]{{"20 ô — gỗ sồi", "#c49a6c", 250, 30}, {"20 ô — đen", "#1b1b1f", 250, 20}, {"40 ô — gỗ sồi", "#c49a6c", 450, 10}});
     }
-
     private Product find(String slug) { return products.findAll().stream().filter(p -> ("AR-" + slug.toUpperCase()).equals(p.sku)).findFirst().orElseThrow(); }
-
     private void variants(Product p, Object[][] rows) {
         int total = 0; long min = Long.MAX_VALUE;
         for (Object[] r : rows) {
@@ -216,20 +201,17 @@ public class DataSeeder implements CommandLineRunner {
         }
         p.hasVariants = true; p.stock = total; p.price = min; products.save(p);
     }
-
     private void seedPromos() {
         promo("CHAOBAN", "Chào bạn mới", "Giảm 10% cho đơn đầu tiên, tối đa 100.000đ", Enums.VoucherKind.PERCENT, 10, 0, 100 * K, 0, "#a87a3c");
         promo("GIAM50K", "Giảm 50K", "Giảm 50.000đ cho đơn từ 500.000đ", Enums.VoucherKind.FIXED, 0, 50 * K, 0, 500 * K, "#c1121f");
         promo("FREESHIP", "Miễn phí vận chuyển", "Freeship mọi đơn từ 199.000đ", Enums.VoucherKind.FREESHIP, 0, 0, 0, 199 * K, "#0f9d58");
         promo("RCFAN", "Hội mê RC", "Giảm 8% đơn từ 3 triệu, tối đa 1 triệu", Enums.VoucherKind.PERCENT, 8, 0, 1000 * K, 3000 * K, "#1e5aa8");
     }
-
     private void promo(String code, String title, String desc, Enums.VoucherKind kind, int pct, long amount, long max, long min, String color) {
         Promotion p = new Promotion(); p.code = code; p.title = title; p.description = desc; p.kind = kind; p.discountPercent = pct; p.amount = amount;
         p.maxDiscount = max; p.minOrder = min; p.bannerColor = color; p.startDate = LocalDate.now().minusDays(10); p.endDate = LocalDate.now().plusMonths(3);
         p.usageLimit = code.equals("CHAOBAN") ? 500 : 0; promos.save(p);
     }
-
     private void seedFlash() {
         var now = LocalDateTime.now();
         LocalDateTime end = now.toLocalDate().atTime(23, 59, 59);
@@ -240,13 +222,11 @@ public class DataSeeder implements CommandLineRunner {
         flashSale("lego-911", 7990, 3, 1, now.minusHours(1), end);
         flashSale("kyosho-miniz", 3790, 5, 0, end, end.plusHours(12));
     }
-
     private void flashSale(String slug, long price, int quota, int sold, LocalDateTime from, LocalDateTime to) {
         Product p = find(slug);
         FlashSale f = new FlashSale(); f.productId = p.id; f.productName = p.name; f.salePrice = price * K; f.quota = quota; f.sold = sold; f.startTime = from; f.endTime = to;
         flash.save(f);
     }
-
     private void seedBanners() {
         banner("HERO", 0, "Traxxas X-Maxx", "Xe RC · 1:5", "Quái vật 8S tốc độ 80 km/h — trả góp 0%", "/images/toys/traxxas-xmaxx-0.jpg", "/products/" + find("traxxas-xmaxx").id);
         banner("HERO", 1, "Hot Wheels Premium", "Xe Model · 1:64", "Bộ sưu tập Car Culture mới về", "/images/toys/hw-r34-0.jpg", "/products?brandId=" + find("hw-r34").brand.id);
@@ -254,11 +234,9 @@ public class DataSeeder implements CommandLineRunner {
         banner("HERO", 3, "Kyosho 1:18", "Xe Trưng Bày", "Countach LP400 — phiên bản giới hạn", "/images/toys/kyosho-countach-0.jpg", "/products/" + find("kyosho-countach").id);
         banner("PROMO", 0, "Siêu sale RC", "Giảm đến 25%", "Mã RCFAN · Freeship từ 199K", "/images/toys/rc-drift-2.jpg", "/promotions");
     }
-
     private void banner(String pos, int order, String title, String kicker, String sub, String img, String link) {
         Banner x = new Banner(); x.position = pos; x.sortOrder = order; x.title = title; x.kicker = kicker; x.subtitle = sub; x.image = img; x.link = link; banners.save(x);
     }
-
     private void seedAuctions() {
         var now = LocalDateTime.now();
         auction("Hot Wheels Treasure Hunt '67 Camaro (1968 Redline)", "Hot Wheels", 1968, "Bản gốc Redline", "hw-r34", 8_000 * K, 200 * K, now.minusHours(2), now.plusDays(2),
@@ -272,14 +250,12 @@ public class DataSeeder implements CommandLineRunner {
         auction("Bburago Ferrari F40 1:18 — phiên bản vàng 24K", "Bburago", 1988, "Mạ vàng, 1/100", "bburago-f40", 6_000 * K, 200 * K, now.minusDays(3), now.minusHours(1),
                 "Phiên bản kỷ niệm mạ vàng, chỉ 100 chiếc trên thế giới.");
     }
-
     private void auction(String title, String brand, int year, String edition, String img, long start, long step, LocalDateTime from, LocalDateTime to, String desc) {
         Auction a = new Auction(); a.title = title; a.brandName = brand; a.year = year; a.mileage = edition; a.description = desc;
         for (int i = 0; i < IMG.getOrDefault(img, 0); i++) a.images.add("/images/toys/" + img + "-" + i + ".jpg");
         a.specs.put("Thương hiệu", brand); a.specs.put("Năm sản xuất", String.valueOf(year)); a.specs.put("Phiên bản", edition); a.specs.put("Tình trạng", "Đã kiểm định bởi ARES");
         a.startPrice = start; a.minIncrement = step; a.currentPrice = start; a.startTime = from; a.endTime = to; auctions.save(a);
     }
-
     private void seedReviews() {
         String[][] r = {
             {"5", "Hàng đóng gói cẩn thận, mô hình sắc nét đúng như hình. Con mình mê lắm!"},
@@ -310,7 +286,6 @@ public class DataSeeder implements CommandLineRunner {
         Question q2 = new Question(); q2.productId = slash.id; q2.productName = slash.name; q2.user = binh; q2.authorName = binh == null ? "Khách" : binh.fullName;
         q2.question = "Bản RTR đã gồm tay khiển chưa ạ?"; questions.save(q2);
     }
-
     /** Đơn mẫu: 1 đơn đã giao (tích điểm, tra cứu bảo hành, đổi trả), 1 đơn đang giao, 1 phiếu hỗ trợ. */
     private void seedOrders() {
         User k = users.findByEmailIgnoreCase("khach@ares.vn").orElse(null);
@@ -332,12 +307,10 @@ public class DataSeeder implements CommandLineRunner {
         TicketMessage m2 = new TicketMessage(); m2.ticket = t; m2.fromStaff = true; m2.author = "CSKH ARES"; m2.content = "Bạn xoay núm ST.TRIM trên tay khiển TQi sang phải 2–3 nấc là xe sẽ chạy thẳng ạ."; t.messages.add(m2);
         t.status = Enums.TicketStatus.ANSWERED; tickets.save(t);
     }
-
     private User user(String email, String pw, String name, Enums.Role role, String phone) {
         User u = new User(); u.email = email; u.password = enc.encode(pw); u.fullName = name; u.role = role; u.phone = phone;
         return users.save(u);
     }
-
     private void ensureApparel() {
         // Ẩn toàn bộ sản phẩm quần áo / thời trang theo yêu cầu
         // Never hide existing products during application startup.
@@ -356,7 +329,6 @@ public class DataSeeder implements CommandLineRunner {
             Brand b = new Brand(); b.name = "ARES Parts"; b.country = "Việt Nam"; b.description = "Phụ kiện và linh kiện do ARES Toys tuyển chọn.";
             b.logoUrl = "/images/brands/ares-parts.svg"; return brands.save(b);
         });
-
         if (products.findAll().stream().noneMatch(p -> "AR-ARES-POLO".equals(p.sku))) {
             seedApparelItem("ares-polo", "Áo Polo Đua Xe ARES Racing Team", brand, 450, 550, 60, 38,
                     "Vải thun cá sấu Poly cao cấp, thoáng khí", true,
@@ -368,7 +340,6 @@ public class DataSeeder implements CommandLineRunner {
                         {"Cam Hyper (L)", "#f05a1a", 480, 15, "/images/apparel/polo-orange.svg"},
                         {"Đen Racing (XL)", "#1a1a1a", 450, 10, "/images/apparel/polo-black.svg"}
                     });
-
             seedApparelItem("ares-jacket", "Áo Khoác Gió Thể Thao ARES Paddock Bomber", brand, 890, 1150, 40, 19,
                     "Vải dù gió 2 lớp chống nước nhẹ, lót lưới", false,
                     "Áo khoác gió thời trang phong cách pit crew F1, bo chun cổ tay và gấu áo, khoá kéo kim loại dập nổi Ares Toys. Quần áo khoác giữ nhiệt cản gió đường đua.",
@@ -378,7 +349,6 @@ public class DataSeeder implements CommandLineRunner {
                         {"Racing Red (L)", "#dc2626", 920, 12, "/images/apparel/jacket-red.svg"},
                         {"Carbon Black (XL)", "#111111", 890, 13, "/images/apparel/jacket-black.svg"}
                     });
-
             seedApparelItem("ares-cap", "Nón Lưỡi Trai ARES Speed Snapback", brand, 250, 320, 80, 54,
                     "Kaki cotton 100% dày dặn, form cứng cáp", false,
                     "Nón snapback cao cấp thêu logo khiên ARES 3D mặt trước, phía sau có khoá tăng giảm kích thước phù hợp mọi cỡ đầu. Mũ nón thời trang racing.",
@@ -389,7 +359,6 @@ public class DataSeeder implements CommandLineRunner {
                         {"Cam Ares Edition", "#f05a1a", 270, 25, "/images/apparel/cap-orange.svg"}
                     });
         }
-
         if (products.findAll().stream().noneMatch(p -> "AR-ARES-TEE".equals(p.sku))) {
             seedApparelItem("ares-tee", "Áo Thun Graphic ARES Pitlane Streetwear", brand, 320, 390, 80, 45,
                     "100% Cotton 250gsm co giãn 2 chiều, đứng form", true,
@@ -401,7 +370,6 @@ public class DataSeeder implements CommandLineRunner {
                         {"Đen Phantom (XL)", "#18181b", 320, 25, "/images/apparel/tee-black.svg"}
                     });
         }
-
         if (products.findAll().stream().noneMatch(p -> "AR-ARES-HOODIE".equals(p.sku))) {
             seedApparelItem("ares-hoodie", "Áo Hoodie Nỉ ARES Apex Racing Heavyweight", brand, 790, 990, 50, 28,
                     "Nỉ bông chân cua 380gsm dày dặn, mũ 2 lớp", true,
@@ -413,7 +381,6 @@ public class DataSeeder implements CommandLineRunner {
                         {"Đen Asphalt (XL)", "#212124", 790, 15, "/images/apparel/hoodie-black.svg"}
                     });
         }
-
         for (Product p : products.findAll()) {
             if ("AR-HW-R34".equals(p.sku)) {
                 assignVariantImages(p, Map.of(
@@ -440,7 +407,6 @@ public class DataSeeder implements CommandLineRunner {
             }
         }
     }
-
     private void seedApparelItem(String slug, String name, Brand brand, int priceK, int oldPriceK, int stock, int sold,
                                  String material, boolean featured, String desc, List<String> imgs, Object[][] vRows) {
         Product p = new Product();
@@ -469,7 +435,6 @@ public class DataSeeder implements CommandLineRunner {
         p = products.save(p);
         variants(p, vRows);
     }
-
     private void assignVariantImages(Product p, Map<String, String> imgMap) {
         List<ProductVariant> list = variants.findByProductIdOrderByIdAsc(p.id);
         boolean changed = false;
@@ -485,16 +450,13 @@ public class DataSeeder implements CommandLineRunner {
         }
         if (changed) products.save(p);
     }
-
     public static boolean SEED_TEST_WOMEN_APPAREL = false;
-
     private void ensureTestWomenApparel() {
         if (!SEED_TEST_WOMEN_APPAREL) return;
         Brand brand = brands.findAll().stream().filter(b -> "ARES Fashion".equals(b.name)).findFirst().orElseGet(() -> {
             Brand b = new Brand(); b.name = "ARES Fashion"; b.country = "Quốc tế"; b.description = "Bộ sưu tập trang phục & thời trang nữ cao cấp.";
             b.logoUrl = "/images/brands/ares-parts.svg"; return brands.save(b);
         });
-
         // 1. Váy Ngắn Bodycon Cắt Xẻ Sexy
         if (products.findAll().stream().noneMatch(p -> "TEST-FEM-DRESS".equals(p.sku))) {
             seedTestApparelItem("TEST-FEM-DRESS", "Váy Ngắn Bodycon Cắt Xẻ Sexy (Mẫu test)", brand, 390, 490, 55, 68,
@@ -508,7 +470,6 @@ public class DataSeeder implements CommandLineRunner {
                         {"Trắng Ngọc Trai (S)", "#f8fafc", 390, 15, "/images/test_female/dress-white.jpg"}
                     });
         }
-
         // 2. Áo Trễ Vai Xẻ Ngực Quyến Rũ
         if (products.findAll().stream().noneMatch(p -> "TEST-FEM-TOP".equals(p.sku))) {
             seedTestApparelItem("TEST-FEM-TOP", "Áo Trễ Vai Xẻ Ngực Quyến Rũ (Mẫu test)", brand, 290, 380, 60, 42,
@@ -521,7 +482,6 @@ public class DataSeeder implements CommandLineRunner {
                         {"Hồng Pastel (Freesize)", "#f472b6", 310, 15, "/images/test_female/top-pink.jpg"}
                     });
         }
-
         // 3. Bộ Đồ Lót Ren Xuyên Thấu Cao Cấp
         if (products.findAll().stream().noneMatch(p -> "TEST-FEM-LINGERIE".equals(p.sku))) {
             seedTestApparelItem("TEST-FEM-LINGERIE", "Bộ Đồ Lót Ren Xuyên Thấu Cao Cấp (Mẫu test)", brand, 350, 450, 55, 89,
@@ -534,7 +494,6 @@ public class DataSeeder implements CommandLineRunner {
                         {"Đỏ Mận Nóng Bỏng (Size 34/75B)", "#991b1b", 370, 15, "/images/test_female/lingerie-red.jpg"}
                     });
         }
-
         // 4. Đầm Hai Dây Xẻ Ngực Sâu & Xẻ Tà
         if (products.findAll().stream().noneMatch(p -> "TEST-FEM-SLIP".equals(p.sku))) {
             seedTestApparelItem("TEST-FEM-SLIP", "Đầm Hai Dây Xẻ Ngực Sâu & Xẻ Tà (Mẫu test)", brand, 420, 520, 40, 31,
@@ -546,7 +505,6 @@ public class DataSeeder implements CommandLineRunner {
                         {"Đỏ Ruby Nổi Bật (S)", "#dc2626", 450, 20, "/images/test_female/slip-red.jpg"}
                     });
         }
-
         // 5. Chân Váy Ngắn Chữ A Xếp Ly Tennis
         if (products.findAll().stream().noneMatch(p -> "TEST-FEM-SKIRT".equals(p.sku))) {
             seedTestApparelItem("TEST-FEM-SKIRT", "Chân Váy Ngắn Chữ A Xếp Ly (Mẫu test)", brand, 260, 320, 55, 76,
@@ -559,7 +517,6 @@ public class DataSeeder implements CommandLineRunner {
                     });
         }
     }
-
     private void seedTestApparelItem(String sku, String name, Brand brand, int priceK, int oldPriceK, int stock, int sold,
                                      String material, boolean featured, String desc, List<String> imgs, Object[][] vRows) {
         Product p = new Product();
@@ -588,32 +545,24 @@ public class DataSeeder implements CommandLineRunner {
         p = products.save(p);
         variants(p, vRows);
     }
-
-
-    
-
         private void seedHistoricalOrders() {
         User k = users.findByEmailIgnoreCase("khach@ares.vn").orElse(null);
         if (k == null) return;
         List<Product> catalogPool = products.findAll().stream().filter(p -> p.active && p.price > 0).limit(10).toList();
         if (catalogPool.isEmpty()) return;
-
         String[] buyers = {"Trần Đức Anh", "Lê Thuỳ Trang", "Nguyễn Hoàng Nam", "Vũ Minh Quân", "Phạm Quốc Bảo", "Đặng Hải Yến", "Ngô Gia Huy"};
         String[] phones = {"0912888999", "0987654321", "0903112233", "0934567890", "0978123456", "0945678901", "0967890123"};
         String[] cities = {"Hải Phòng", "Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng", "Cần Thơ"};
-
         int[][] pattern = {
             {2, 14}, {3, 11}, {2, 16}, {4, 10}, {5, 15}, {3, 9}, {2, 13},
             {4, 17}, {3, 11}, {5, 14}, {4, 10}, {6, 16}, {5, 19}
         };
-
         long orderSeq = 1000L;
         for (int dayBack = 13; dayBack >= 1; dayBack--) {
             int pIdx = 13 - dayBack;
             int numOrders = pattern[pIdx][0];
             int startHour = pattern[pIdx][1];
             LocalDate date = LocalDate.now().minusDays(dayBack);
-
             for (int j = 0; j < numOrders; j++) {
                 orderSeq++;
                 LocalDateTime dt = date.atTime(Math.min(22, startHour + j * 2), (j * 17) % 60);
@@ -636,7 +585,6 @@ public class DataSeeder implements CommandLineRunner {
                     o.timeline.put("COMPLETED", dt.plusDays(1));
                     o.paidAt = dt.plusHours(1);
                 }
-
                 int numItems = 1 + (j % 3);
                 long subtotal = 0;
                 for (int itemIdx = 0; itemIdx < numItems; itemIdx++) {
@@ -644,7 +592,6 @@ public class DataSeeder implements CommandLineRunner {
                     List<ProductVariant> vList = variants.findByProductIdOrderByIdAsc(prod.id);
                     ProductVariant varItem = vList.isEmpty() ? null : vList.get(0);
                     int qty = 1 + (itemIdx % 2);
-
                     OrderItem oi = new OrderItem();
                     oi.order = o;
                     oi.productId = prod.id;
@@ -667,7 +614,6 @@ public class DataSeeder implements CommandLineRunner {
             }
         }
     }
-
     private void ensureStaffAndPosSeed() {
         // Cập nhật thông tin chi tiết cho nhân viên
         users.findByEmailIgnoreCase("admin@ares.vn").ifPresent(u -> {
@@ -687,19 +633,33 @@ public class DataSeeder implements CommandLineRunner {
                 u.monthlySalesTarget = 100_000_000L;
                 changed = true;
             }
+            if (u.baseSalary == null || u.baseSalary <= 8_000_000L) {
+                u.baseSalary = 15_000_000L;
+                u.hourlyRate = 75_000L;
+                u.mealAllowance = 1_200_000L;
+                u.standardWorkDays = 26;
+                changed = true;
+            }
             if (changed) users.save(u);
         });
-
         users.findByEmailIgnoreCase("staff@ares.vn").ifPresent(u -> {
+            boolean ch = false;
             if (u.staffCode == null) {
                 u.staffCode = "NV-001";
                 u.department = "Thu ngân & Bán hàng tại quầy";
                 u.commissionRate = 3.0;
                 u.monthlySalesTarget = 60_000_000L;
-                users.save(u);
+                ch = true;
             }
+            if (u.baseSalary == null) {
+                u.baseSalary = 8_500_000L;
+                u.hourlyRate = 45_000L;
+                u.mealAllowance = 750_000L;
+                u.standardWorkDays = 26;
+                ch = true;
+            }
+            if (ch) users.save(u);
         });
-
         if (!users.existsByEmailIgnoreCase("ngan.cashier@ares.vn")) {
             User u = new User();
             u.email = "ngan.cashier@ares.vn";
@@ -714,7 +674,6 @@ public class DataSeeder implements CommandLineRunner {
             u.employmentStatus = "ACTIVE";
             users.save(u);
         }
-
         if (!users.existsByEmailIgnoreCase("duc.sales@ares.vn")) {
             User u = new User();
             u.email = "duc.sales@ares.vn";
@@ -729,93 +688,5 @@ public class DataSeeder implements CommandLineRunner {
             u.employmentStatus = "ACTIVE";
             users.save(u);
         }
-
-        // Mở ca làm việc mẫu nếu chưa có ca nào mở
-        if (posShifts != null && posShifts.findFirstByStatusOrderByStartTimeDesc("OPEN").isEmpty()) {
-            User staff = users.findByEmailIgnoreCase("staff@ares.vn").orElse(null);
-            com.ares.shop.model.PosShift s = new com.ares.shop.model.PosShift();
-            s.shiftCode = "CA-" + java.time.format.DateTimeFormatter.ofPattern("yyMMdd-0830").format(java.time.LocalDateTime.now());
-            s.staffId = staff != null ? staff.id : 1L;
-            s.staffName = staff != null ? staff.fullName : "Lê Nhân Viên";
-            s.staffEmail = staff != null ? staff.email : "staff@ares.vn";
-            s.openingCash = 2_000_000L;
-            s.expectedCash = 2_000_000L;
-            s.status = "OPEN";
-            s.notes = "Ca sáng: Tiền lẻ đầu ca 2.000.000đ (két A)";
-            posShifts.save(s);
-        }
-
-        // Tạo một số đơn POS mẫu để phân tách sản lượng On & Off
-        if (orders.findByChannelOrderByCreatedAtDesc("POS").isEmpty()) {
-            User staff = users.findByEmailIgnoreCase("staff@ares.vn").orElse(null);
-            var prodList = products.findAll();
-            if (!prodList.isEmpty()) {
-                Product p1 = prodList.get(0);
-                Product p2 = prodList.size() > 1 ? prodList.get(1) : p1;
-
-                // Đơn POS 1: Tiền mặt
-                CustomerOrder o1 = new CustomerOrder();
-                o1.code = "POS" + java.time.format.DateTimeFormatter.ofPattern("yyMMddHHmmss").format(java.time.LocalDateTime.now()) + "01";
-                o1.channel = "POS";
-                o1.buyerName = "Trần Anh Quân (Khách mua trực tiếp)";
-                o1.phone = "0934567890";
-                o1.email = "quan.pos@gmail.com";
-                o1.shippingAddress = "Nhận tại showroom ARES Toys";
-                o1.city = "Hải Phòng";
-                o1.staffId = staff != null ? staff.id : null;
-                o1.staffName = staff != null ? staff.fullName : "Lê Nhân Viên";
-                o1.paymentMethod = Enums.PaymentMethod.COD;
-                o1.posPaymentMethod = "CASH";
-                o1.paymentStatus = Enums.PaymentStatus.PAID;
-                o1.status = Enums.OrderStatus.COMPLETED;
-                o1.createdAt = java.time.LocalDateTime.now().minusHours(4);
-                o1.paidAt = o1.createdAt;
-                o1.subtotal = p1.price;
-                o1.total = p1.price;
-                o1.paidAmount = p1.price;
-                o1.cashGiven = (p1.price / 100000 + 1) * 100000L;
-                o1.cashChange = o1.cashGiven - o1.total;
-                o1.commissionRate = 3.0;
-                o1.commissionAmount = Math.round(o1.total * 0.03);
-
-                OrderItem i1 = new OrderItem();
-                i1.order = o1; i1.productId = p1.id; i1.productName = p1.name; i1.unitPrice = p1.price; i1.quantity = 1;
-                i1.image = p1.images != null && !p1.images.isEmpty() ? p1.images.get(0) : "";
-                o1.items.add(i1);
-                orders.save(o1);
-
-                // Đơn POS 2: Chuyển khoản VietQR
-                CustomerOrder o2 = new CustomerOrder();
-                o2.code = "POS" + java.time.format.DateTimeFormatter.ofPattern("yyMMddHHmmss").format(java.time.LocalDateTime.now()) + "02";
-                o2.channel = "POS";
-                o2.buyerName = "Hoàng Văn Tuấn (Quẹt QR tại quầy)";
-                o2.phone = "0945678901";
-                o2.email = "tuan.pos@gmail.com";
-                o2.shippingAddress = "Nhận tại showroom ARES Toys";
-                o2.city = "Hải Phòng";
-                o2.staffId = staff != null ? staff.id : null;
-                o2.staffName = staff != null ? staff.fullName : "Lê Nhân Viên";
-                o2.paymentMethod = Enums.PaymentMethod.BANK_QR;
-                o2.posPaymentMethod = "BANK_QR";
-                o2.paymentStatus = Enums.PaymentStatus.PAID;
-                o2.status = Enums.OrderStatus.COMPLETED;
-                o2.createdAt = java.time.LocalDateTime.now().minusHours(2);
-                o2.paidAt = o2.createdAt;
-                o2.subtotal = p2.price * 2;
-                o2.total = p2.price * 2;
-                o2.paidAmount = o2.total;
-                o2.cashGiven = o2.total;
-                o2.cashChange = 0L;
-                o2.commissionRate = 3.0;
-                o2.commissionAmount = Math.round(o2.total * 0.03);
-
-                OrderItem i2 = new OrderItem();
-                i2.order = o2; i2.productId = p2.id; i2.productName = p2.name; i2.unitPrice = p2.price; i2.quantity = 2;
-                i2.image = p2.images != null && !p2.images.isEmpty() ? p2.images.get(0) : "";
-                o2.items.add(i2);
-                orders.save(o2);
-            }
-        }
     }
 }
-

@@ -1,5 +1,4 @@
 package com.ares.shop.config;
-
 import com.ares.shop.model.AuditLog;
 import com.ares.shop.repo.AuditRepo;
 import com.ares.shop.web.Current;
@@ -7,13 +6,11 @@ import jakarta.servlet.http.*;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.*;
-
 /** Ghi nhật ký mọi request thay đổi dữ liệu (POST/PUT/PATCH/DELETE) vào /api/admin/**. */
 @Configuration
 public class AuditConfig implements WebMvcConfigurer {
     private final AuditRepo repo;
     public AuditConfig(AuditRepo repo) { this.repo = repo; }
-
     @Override public void addInterceptors(InterceptorRegistry r) {
         r.addInterceptor(new HandlerInterceptor() {
             @Override public void afterCompletion(HttpServletRequest req, HttpServletResponse res, Object h, Exception ex) {
@@ -29,7 +26,6 @@ public class AuditConfig implements WebMvcConfigurer {
             }
         }).addPathPatterns("/api/admin/**");
     }
-
     static String describe(String m, String p) {
         String s = p.replace("/api/admin/", "");
         String what = s.startsWith("orders/bulk") ? "Cập nhật hàng loạt đơn" : s.startsWith("orders") ? "Đơn hàng" : s.startsWith("products/bulk") ? "Sửa hàng loạt sản phẩm"
