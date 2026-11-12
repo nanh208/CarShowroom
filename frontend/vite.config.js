@@ -36,14 +36,6 @@ function cacheHeaders() {
   return { name: 'ares-cache-headers', configurePreviewServer(s) { s.middlewares.use(set) } }
 }
 
-const proxy = {
-  '/api': 'http://localhost:8080',
-  '/uploads': 'http://localhost:8080',
-  '/sitemap.xml': 'http://localhost:8080',
-  '/robots.txt': 'http://localhost:8080',
-  '/ws': { target: 'ws://localhost:8080', ws: true }
-}
-
 export default defineConfig({
   plugins: [imgOptimize(), vue({ template: { compilerOptions: { isCustomElement: tag => tag === 'model-viewer' } } }), cacheHeaders()],
   build: {
@@ -60,6 +52,5 @@ export default defineConfig({
       }
     }
   },
-  server: { port: 5173, proxy },
-  preview: { port: 4173, proxy }
+  server: { port: 5173, proxy: { '/api': 'http://localhost:8080', '/uploads': 'http://localhost:8080', '/sitemap.xml': 'http://localhost:8080', '/robots.txt': 'http://localhost:8080', '/ws': { target: 'ws://localhost:8080', ws: true } } }
 })

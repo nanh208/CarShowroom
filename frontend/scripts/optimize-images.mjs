@@ -3,8 +3,7 @@
 import sharp from 'sharp'
 import { readdir, stat, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
-const ROOT = fileURLToPath(new URL('../public/', import.meta.url)), DIR = join(ROOT, 'images')
+const ROOT = new URL('../public/', import.meta.url).pathname, DIR = join(ROOT, 'images')
 async function* walk(d) { for (const e of await readdir(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) yield* walk(p); else yield p } }
 const list = []; let made = 0, before = 0, after = 0
 for await (const f of walk(DIR)) {
@@ -17,5 +16,5 @@ for await (const f of walk(DIR)) {
   list.push('/' + relative(ROOT, f).split(sep).join('/'))
 }
 list.sort()
-await writeFile(fileURLToPath(new URL('../src/webp-manifest.json', import.meta.url)), JSON.stringify(list) + '\n')
+await writeFile(new URL('../src/webp-manifest.json', import.meta.url), JSON.stringify(list) + '\n')
 console.log(`webp: ${list.length} images (${made} new) ${(before / 1048576).toFixed(1)}MB → ${(after / 1048576).toFixed(1)}MB`)

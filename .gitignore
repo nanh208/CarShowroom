@@ -1,7 +1,5 @@
 HELP.md
 target/
-uploads/
-run.bat
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
@@ -33,10 +31,9 @@ build/
 
 ### VS Code ###
 .vscode/
-
-# Automation schedule and logs
-*.log
-scripts/*.log
-scripts/push_history.log
-scripts/schedule_state.json
-
+node_modules/
+dist/
+*.db
+data/
+backend/uploads/
+uploads/

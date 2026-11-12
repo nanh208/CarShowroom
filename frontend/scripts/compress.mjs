@@ -2,8 +2,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gzipSync, brotliCompressSync, constants } from 'node:zlib'
-import { fileURLToPath } from 'node:url'
-const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
+const DIST = new URL('../dist/', import.meta.url).pathname
 async function* walk(d) { for (const e of await readdir(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) yield* walk(p); else yield p } }
 let n = 0, raw = 0, br = 0
 for await (const f of walk(DIST)) {
