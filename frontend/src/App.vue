@@ -13,7 +13,6 @@
       </router-view>
     </main>
     <AppFooter />
-    <ChatWidget />
     <CompareBar />
     <TabBar />
     <MobileNav />
@@ -29,7 +28,6 @@ import SiteBackground from './components/SiteBackground.vue'
 import { loadAppearance } from './stores/theme'
 loadAppearance()
 import AppFooter from './components/AppFooter.vue'
-import ChatWidget from './components/ChatWidget.vue'
 import CompareBar from './components/CompareBar.vue'
 import Toasts from './components/Toasts.vue'
 import RoadProgress from './components/RoadProgress.vue'
@@ -47,7 +45,6 @@ loadCatalog()
 const cart = useCart(), auth = useAuth(); let syncT
 import { usePrefs } from './stores/prefs'
 const prefsStore = usePrefs()
-import { reconnect as rtReconnect } from './realtime'
 import { syncLocale } from './i18n'
 import { loadCurrency, setCurrency } from './format'
 import { useRoute as useRouteAff } from 'vue-router'
@@ -61,7 +58,7 @@ watch(() => routeAff.query.aff, c => {
 }, { immediate: true })
 const syncCurrency = () => apiAff.get('/account/prefs').then(r => { if (r.data.currency) setCurrency(r.data.currency, { persist: false }) }).catch(() => {})
 import { online } from './pwa'
-watch(() => auth.loggedIn && auth.user?.id, (v, old) => { if (v) { prefsStore.syncFromServer(); syncLocale(); syncCurrency() } if (old !== undefined) rtReconnect() }, { immediate: true })
+watch(() => auth.loggedIn && auth.user?.id, v => { if (v) { prefsStore.syncFromServer(); syncLocale(); syncCurrency() } }, { immediate: true })
 watch(() => cart.items.map(i => i.key + ':' + i.quantity).join(), () => {
   if (!auth.loggedIn) return
   clearTimeout(syncT); syncT = setTimeout(() => api.put('/public/cart-sync', { items: cart.items.map(i => ({ productId: i.productId, variantId: i.variantId, name: i.name, image: i.image, quantity: i.quantity, unitPrice: i.unitPrice })), subtotal: cart.subtotal }).catch(() => {}), 4000)
