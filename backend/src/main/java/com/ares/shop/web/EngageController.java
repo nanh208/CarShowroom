@@ -128,7 +128,7 @@ public class EngageController {
     @DeleteMapping("/api/admin/collections/{id}") public void delBook(@PathVariable Long id) { books.deleteById(id); }
     private Lookbook checkBook(Lookbook b) {
         if (b.title == null || b.title.isBlank()) throw ApiException.bad("Nhập tên bộ sưu tập");
-        if (b.slug == null || b.slug.isBlank()) b.slug = BotController.norm(b.title).replace(' ', '-');
+        if (b.slug == null || b.slug.isBlank()) b.slug = com.ares.shop.util.TextNormalizer.norm(b.title).replace(' ', '-');
         b.slug = b.slug.toLowerCase().replaceAll("[^a-z0-9-]", "-");
         books.findBySlug(b.slug).filter(x -> !x.id.equals(b.id)).ifPresent(x -> { throw ApiException.bad("Slug đã tồn tại"); });
         if (b.active == null) b.active = true; if (b.sortOrder == null) b.sortOrder = 0; return b;

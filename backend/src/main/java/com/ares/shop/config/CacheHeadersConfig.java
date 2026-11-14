@@ -43,7 +43,7 @@ public class CacheHeadersConfig {
         ShallowEtagHeaderFilter e = new ShallowEtagHeaderFilter() {
             @Override protected boolean shouldNotFilter(HttpServletRequest r) {
                 String p = r.getRequestURI();
-                return r.getHeader("Authorization") != null || p.startsWith("/ws") || p.contains("/stream") || p.contains("/sse") || p.startsWith("/uploads/")
+                return r.getHeader("Authorization") != null || p.contains("/stream") || p.contains("/sse") || p.startsWith("/uploads/")
                     || !(PUBLIC.matcher(p).matches() || SHORT.matcher(p).matches());
             }
         };
