@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 public class Notification {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) public Long id;
     @JsonIgnore @ManyToOne(fetch = FetchType.LAZY) public User user;
-    public String kind;      // ORDER, AUCTION, SYSTEM
+    public String kind;      // ORDER, SYSTEM
     public String title;
     @Column(length = 1000) public String body;
     public String link;

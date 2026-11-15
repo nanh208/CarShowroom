@@ -2,7 +2,7 @@
   <footer class="ftr">
     <div class="in">
       <div class="news">
-        <div><b>{{ $t('Nhận tin hàng mới & ưu đãi') }}</b><span>{{ $t('Mẫu xe vừa về, flash sale, phiên đấu giá hàng hiếm và voucher riêng cho thành viên.') }}</span></div>
+        <div><b>{{ $t('Nhận tin hàng mới & ưu đãi') }}</b><span>{{ $t('Mẫu xe vừa về, flash sale và voucher riêng cho thành viên.') }}</span></div>
         <form @submit.prevent="subscribe"><input v-model="email" type="email" required :placeholder="$t('Email của bạn')" /><button class="btn btn-sm" :disabled="busy">{{ $t('Đăng ký') }}</button></form>
       </div>
       <div class="main">

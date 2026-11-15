@@ -149,7 +149,7 @@ public class ShopPlusController {
     }
 
     // ===== Bố cục trang chủ (admin sắp xếp) =====
-    public static final List<String> HOME_SECTIONS = List.of("hero", "flash", "bundles", "featured", "auctions", "recent", "reviews");
+    public static final List<String> HOME_SECTIONS = List.of("hero", "flash", "bundles", "featured", "recent", "reviews");
     @GetMapping("/api/public/home-layout")
     public List<Map<String, Object>> homeLayout() {
         try {

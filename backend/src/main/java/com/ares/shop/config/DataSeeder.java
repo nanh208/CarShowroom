@@ -18,14 +18,14 @@ public class DataSeeder implements CommandLineRunner {
     private static final Map<String, Integer> IMG = parse("{\"hw-r34\": 3, \"hw-911\": 2, \"hw-monster\": 2, \"minigt-huracan\": 2, \"minigt-supra\": 2, \"tomica-lc\": 1, \"tomica-nsx\": 3, \"maisto-mustang\": 2, \"maisto-aventador\": 2, \"bburago-sf90\": 3, \"bburago-chiron\": 2, \"maisto-911\": 3, \"bburago-f40\": 2, \"kyosho-countach\": 3, \"norev-ds\": 2, \"minichamps-f1\": 2, \"lego-911\": 1, \"lego-chiron\": 3, \"lego-mustang\": 2, \"tamiya-mini4wd\": 3, \"tamiya-kit-gtr\": 2, \"traxxas-slash\": 3, \"traxxas-xmaxx\": 1, \"traxxas-trx4\": 3, \"tamiya-grasshopper\": 1, \"tamiya-scorcher\": 1, \"tamiya-beetle\": 2, \"kyosho-miniz\": 3, \"kyosho-inferno\": 1, \"wltoys-144001\": 2, \"wltoys-crawler\": 1, \"rc-drift\": 3, \"lipo-2s\": 2, \"lipo-3s\": 2, \"nimh\": 2, \"charger\": 3, \"flysky\": 2, \"futaba\": 3, \"wheels-sc\": 2, \"wheels-drift\": 2, \"brushless\": 2, \"display-case\": 2}");
 
     private final UserRepo users; private final BrandRepo brands; private final ProductRepo products; private final ReviewRepo reviews;
-    private final PromotionRepo promos; private final AuctionRepo auctions; private final PasswordEncoder enc; private final CategoryRepo categories;
+    private final PromotionRepo promos; private final PasswordEncoder enc; private final CategoryRepo categories;
     private final VariantRepo variants; private final FlashSaleRepo flash; private final BannerRepo banners; private final QuestionRepo questions;
     private final OrderService orderService; private final OrderRepo orders; private final TicketRepo tickets; private final AddressRepo addresses;
 
-    public DataSeeder(UserRepo users, BrandRepo brands, ProductRepo products, ReviewRepo reviews, PromotionRepo promos, AuctionRepo auctions,
+    public DataSeeder(UserRepo users, BrandRepo brands, ProductRepo products, ReviewRepo reviews, PromotionRepo promos,
                       PasswordEncoder enc, CategoryRepo categories, VariantRepo variants, FlashSaleRepo flash, BannerRepo banners,
                       QuestionRepo questions, OrderService orderService, OrderRepo orders, TicketRepo tickets, AddressRepo addresses) {
-        this.users = users; this.brands = brands; this.products = products; this.reviews = reviews; this.promos = promos; this.auctions = auctions;
+        this.users = users; this.brands = brands; this.products = products; this.reviews = reviews; this.promos = promos;
         this.enc = enc; this.categories = categories; this.variants = variants; this.flash = flash; this.banners = banners; this.questions = questions;
         this.orderService = orderService; this.orders = orders; this.tickets = tickets; this.addresses = addresses;
     }
@@ -51,7 +51,6 @@ public class DataSeeder implements CommandLineRunner {
         if (promos.count() == 0) seedPromos();
         if (flash.count() == 0) seedFlash();
         if (banners.count() == 0) seedBanners();
-        if (auctions.count() == 0) seedAuctions();
         if (reviews.count() == 0) seedReviews();
         if (orders.count() == 0) seedOrders();
     }
@@ -225,27 +224,6 @@ public class DataSeeder implements CommandLineRunner {
 
     private void banner(String pos, int order, String title, String kicker, String sub, String img, String link) {
         Banner x = new Banner(); x.position = pos; x.sortOrder = order; x.title = title; x.kicker = kicker; x.subtitle = sub; x.image = img; x.link = link; banners.save(x);
-    }
-
-    private void seedAuctions() {
-        var now = LocalDateTime.now();
-        auction("Hot Wheels Treasure Hunt '67 Camaro (1968 Redline)", "Hot Wheels", 1968, "Bản gốc Redline", "hw-r34", 8_000 * K, 200 * K, now.minusHours(2), now.plusDays(2),
-                "Một trong những mẫu Hot Wheels đầu tiên năm 1968, bánh Redline nguyên bản, sơn Spectraflame còn 90%.");
-        auction("Kyosho Countach LP400 — Limited 001/500", "Kyosho", 2020, "#001/500", "kyosho-countach", 9_000 * K, 300 * K, now.minusHours(1), now.plusHours(30),
-                "Số seri 001 kèm chứng nhận, hộp gỗ và tem niêm phong nguyên vẹn.");
-        auction("LEGO Technic 8880 Supercar (1994) — nguyên hộp", "LEGO Technic", 1994, "Đã lắp, đủ hộp", "lego-911", 12_000 * K, 500 * K, now.plusDays(1), now.plusDays(4),
-                "Huyền thoại LEGO Technic 1994 với hệ dẫn động 4 bánh, đủ sách hướng dẫn.");
-        auction("Tamiya Sand Scorcher 1979 bản gốc", "Tamiya", 1979, "Bản gốc 58016", "tamiya-scorcher", 15_000 * K, 500 * K, now.minusMinutes(30), now.plusHours(6),
-                "Xe RC gốc năm 1979, khung nhôm nguyên bản, đã phục chế động cơ.");
-        auction("Bburago Ferrari F40 1:18 — phiên bản vàng 24K", "Bburago", 1988, "Mạ vàng, 1/100", "bburago-f40", 6_000 * K, 200 * K, now.minusDays(3), now.minusHours(1),
-                "Phiên bản kỷ niệm mạ vàng, chỉ 100 chiếc trên thế giới.");
-    }
-
-    private void auction(String title, String brand, int year, String edition, String img, long start, long step, LocalDateTime from, LocalDateTime to, String desc) {
-        Auction a = new Auction(); a.title = title; a.brandName = brand; a.year = year; a.mileage = edition; a.description = desc;
-        for (int i = 0; i < IMG.getOrDefault(img, 0); i++) a.images.add("/images/toys/" + img + "-" + i + ".jpg");
-        a.specs.put("Thương hiệu", brand); a.specs.put("Năm sản xuất", String.valueOf(year)); a.specs.put("Phiên bản", edition); a.specs.put("Tình trạng", "Đã kiểm định bởi ARES");
-        a.startPrice = start; a.minIncrement = step; a.currentPrice = start; a.startTime = from; a.endTime = to; auctions.save(a);
     }
 
     private void seedReviews() {

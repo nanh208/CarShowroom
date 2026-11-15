@@ -7,8 +7,6 @@ const routes = [
   { path: '/about', component: () => import('./views/About.vue') },
   { path: '/products', component: () => import('./views/Products.vue') },
   { path: '/products/:id', component: () => import('./views/ProductDetail.vue') },
-  { path: '/auctions', component: () => import('./views/Auctions.vue') },
-  { path: '/auctions/:id', component: () => import('./views/AuctionDetail.vue') },
   { path: '/promotions', component: () => import('./views/Promotions.vue') },
   { path: '/support', component: () => import('./views/Support.vue') },
   { path: '/services', redirect: '/support' },
@@ -52,7 +50,6 @@ const routes = [
       { path: 'orders', component: () => import('./views/admin/AdminOrders.vue') },
       { path: 'customers', component: () => import('./views/admin/AdminCustomers.vue') },
       { path: 'promotions', component: () => import('./views/admin/AdminPromotions.vue') },
-      { path: 'auctions', component: () => import('./views/admin/AdminAuctions.vue') },
       { path: 'inventory', component: () => import('./views/admin/AdminInventory.vue') },
       { path: 'returns', component: () => import('./views/admin/AdminReturns.vue') },
       { path: 'flash-sales', component: () => import('./views/admin/AdminFlash.vue') },
@@ -108,7 +105,7 @@ router.beforeEach(async to => {
 // Tiêu đề trang tiếng Việt cho từng màn hình
 const TITLES = [[/^\/collections/, 'Bộ sưu tập'], [/^\/upcoming/, 'Sắp ra mắt'], [/^\/finder/, 'Tìm mẫu phù hợp'], [/^\/rewards/, 'Phần thưởng'], [/^\/notifications/, 'Thông báo'], [/^\/$/, 'Trang chủ'], [/^\/products\/\d+/, 'Chi tiết sản phẩm'], [/^\/products/, 'Sản phẩm'], [/^\/cart/, 'Giỏ hàng'], [/^\/checkout/, 'Thanh toán'],
   [/^\/track/, 'Tra cứu đơn hàng'], [/^\/gift-cards/, 'Thẻ quà tặng'], [/^\/bundles/, 'Combo ưu đãi'], [/^\/wishlist/, 'Yêu thích'], [/^\/compare/, 'So sánh'],
-  [/^\/account/, 'Tài khoản'], [/^\/orders/, 'Đơn hàng'], [/^\/support/, 'Hỗ trợ'], [/^\/faq/, 'Câu hỏi thường gặp'], [/^\/auctions/, 'Đấu giá'], [/^\/promotions/, 'Khuyến mãi'],
+  [/^\/account/, 'Tài khoản'], [/^\/orders/, 'Đơn hàng'], [/^\/support/, 'Hỗ trợ'], [/^\/faq/, 'Câu hỏi thường gặp'], [/^\/promotions/, 'Khuyến mãi'],
   [/^\/login/, 'Đăng nhập'], [/^\/register/, 'Đăng ký'], [/^\/admin/, 'Quản trị'], [/^\/about/, 'Về chúng tôi'], [/^\/blog/, 'Tin tức & Review'], [/^\/image-search/, 'Tìm bằng hình ảnh']]
 router.afterEach(to => { const t = TITLES.find(([re]) => re.test(to.path)); routeSeo(to, (t ? t[1] + ' · ' : '') + 'ARES Toys — Xe mô hình & RC') })
 

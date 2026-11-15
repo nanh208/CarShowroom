@@ -27,7 +27,7 @@
 import { ref, onMounted } from 'vue'
 import api from '../../api'
 import { vnd, ago } from '../../format'
-const META = { VIP: { l: 'VIP', d: 'Chi ≥ 10 triệu', c: '#c9a227', tip: 'quà tri ân, ưu tiên hàng hiếm' }, LOYAL: { l: 'Trung thành', d: '≥ 3 đơn', c: '#2e7d32', tip: 'mời tham gia đấu giá' },
+const META = { VIP: { l: 'VIP', d: 'Chi ≥ 10 triệu', c: '#c9a227', tip: 'quà tri ân, ưu tiên hàng hiếm' }, LOYAL: { l: 'Trung thành', d: '≥ 3 đơn', c: '#2e7d32', tip: 'ưu đãi dành cho khách hàng thân thiết' },
   NEW: { l: 'Khách mới', d: 'Mua gần đây', c: '#1565c0', tip: 'gửi combo phụ kiện' }, AT_RISK: { l: 'Có nguy cơ rời bỏ', d: '> 60 ngày chưa mua', c: '#c62828', tip: 'voucher quay lại' },
   NO_ORDER: { l: 'Chưa mua', d: 'Đã đăng ký', c: '#757575', tip: 'mã CHAOBAN đơn đầu' } }
 const data = ref(null), cur = ref('VIP')

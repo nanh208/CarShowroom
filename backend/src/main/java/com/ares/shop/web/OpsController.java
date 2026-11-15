@@ -182,7 +182,7 @@ public class OpsController {
     public List<AuditLog> auditLog() { return audit.findTop300ByOrderByIdDesc(); }
 
     // ===== Ma trận phân quyền nhân viên =====
-    static final List<String> SECTIONS = List.of("products", "orders", "customers", "inventory", "returns", "promotions", "flash-sales", "banners", "catalog", "auctions", "questions", "reviews", "tickets", "chat", "purchasing", "carts", "segments", "bundles", "home-layout", "emails", "analytics", "chatbot", "preorders", "collections", "broadcast");
+    static final List<String> SECTIONS = List.of("products", "orders", "customers", "inventory", "returns", "promotions", "flash-sales", "banners", "catalog", "questions", "reviews", "tickets", "purchasing", "carts", "segments", "bundles", "home-layout", "emails", "analytics", "preorders", "collections", "broadcast");
     @GetMapping("/api/admin/permissions")
     public Map<String, Object> perms() throws Exception {
         var s = settings.findById("staffPerms").orElse(null);
@@ -264,7 +264,7 @@ public class OpsController {
         alerts.findById(id).filter(x -> x.user.id.equals(Current.user().id)).ifPresent(alerts::delete);
     }
 
-    // ===== Tra cứu trạng thái đơn (chatbot, không cần đăng nhập: mã đơn + SĐT) =====
+    // ===== Tra cứu trạng thái đơn không cần đăng nhập: mã đơn + SĐT =====
     @GetMapping("/api/public/order-status")
     public Map<String, Object> orderStatus(@RequestParam String code, @RequestParam String phone) {
         String digits = phone.replaceAll("\\D", "");

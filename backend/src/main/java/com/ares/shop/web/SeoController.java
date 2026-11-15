@@ -32,7 +32,7 @@ public class SeoController {
     public ResponseEntity<String> sitemap() {
         StringBuilder x = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n");
         for (String[] s : new String[][]{{"/", "daily", "1.0"}, {"/products", "daily", "0.9"}, {"/blog", "daily", "0.8"}, {"/collections", "weekly", "0.7"}, {"/promotions", "daily", "0.7"},
-            {"/auctions", "daily", "0.6"}, {"/bundles", "weekly", "0.6"}, {"/faq", "monthly", "0.4"}, {"/about", "monthly", "0.3"}, {"/support", "monthly", "0.3"}})
+            {"/bundles", "weekly", "0.6"}, {"/faq", "monthly", "0.4"}, {"/about", "monthly", "0.3"}, {"/support", "monthly", "0.3"}})
             x.append(url(s[0], null, s[1], s[2], null));
         DateTimeFormatter d = DateTimeFormatter.ISO_LOCAL_DATE;
         for (Product p : products.findAll()) if (p.active) x.append(url("/products/" + p.id, p.createdAt == null ? null : p.createdAt.format(d), "weekly", "0.8", p.images.isEmpty() ? null : abs(p.images.get(0))));
@@ -84,7 +84,7 @@ public class SeoController {
         Map<String, String[]> st = Map.of("/products", new String[]{"Tất cả sản phẩm", "Xe mô hình 1:64–1:18, xe RC, đồ chơi lắp ráp và phụ kiện chính hãng."},
             "/blog", new String[]{"Tin tức & Review", "Tin tức, bài hướng dẫn và video review xe mô hình, xe RC từ ARES Toys."},
             "/collections", new String[]{"Bộ sưu tập", "Những bộ sưu tập xe mô hình được tuyển chọn."}, "/promotions", new String[]{"Khuyến mãi", "Mã giảm giá, flash sale và ưu đãi đang diễn ra."},
-            "/auctions", new String[]{"Đấu giá hàng hiếm", "Đấu giá xe mô hình hiếm, bản giới hạn."}, "/faq", new String[]{"Câu hỏi thường gặp", "Giải đáp về giao hàng, đổi trả, bảo hành, thanh toán."},
+            "/faq", new String[]{"Câu hỏi thường gặp", "Giải đáp về giao hàng, đổi trả, bảo hành, thanh toán."},
             "/about", new String[]{"Về chúng tôi", DEF_DESC});
         if (st.containsKey(p)) return new Meta(st.get(p)[0] + " | " + SITE, st.get(p)[1], null, "website", base + p, List.of(orgLd));
         ld.add(orgLd); ld.add(Map.of("@context", "https://schema.org", "@type", "WebSite", "name", SITE, "url", base, "potentialAction", Map.of("@type", "SearchAction", "target", base + "/products?q={search_term_string}", "query-input", "required name=search_term_string")));

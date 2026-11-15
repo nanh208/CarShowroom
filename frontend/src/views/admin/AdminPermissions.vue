@@ -19,7 +19,7 @@
 import { ref, onMounted } from 'vue'
 import api, { errMsg } from '../../api'
 import { toast } from '../../stores/prefs'
-const LABEL = { products: 'Sản phẩm', orders: 'Đơn hàng', customers: 'Khách hàng', inventory: 'Kho hàng', returns: 'Đổi trả / hoàn tiền', promotions: 'Voucher', 'flash-sales': 'Flash sale', banners: 'Banner', catalog: 'Danh mục & hãng', auctions: 'Đấu giá', questions: 'Hỏi đáp', reviews: 'Đánh giá', tickets: 'Phiếu hỗ trợ', chat: 'Live chat' }
+const LABEL = { products: 'Sản phẩm', orders: 'Đơn hàng', customers: 'Khách hàng', inventory: 'Kho hàng', returns: 'Đổi trả / hoàn tiền', promotions: 'Voucher', 'flash-sales': 'Flash sale', banners: 'Banner', catalog: 'Danh mục & hãng', questions: 'Hỏi đáp', reviews: 'Đánh giá', tickets: 'Phiếu hỗ trợ' }
 const ADMIN_ONLY = ['Báo cáo CSV', 'Nhật ký thao tác', 'Phân quyền nhân viên']
 const sections = ref([]), staff = ref([]), busy = ref(false)
 onMounted(async () => { const { data } = await api.get('/admin/permissions'); sections.value = data.sections; staff.value = data.staff })

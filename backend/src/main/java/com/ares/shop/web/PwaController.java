@@ -21,7 +21,7 @@ public class PwaController {
         m.put("background_color", dark ? "#121212" : "#f4efe6"); m.put("theme_color", "#f26522");
         m.put("icons", List.of(Map.of("src", "/icons/icon-192.png", "sizes", "192x192", "type", "image/png"), Map.of("src", "/icons/icon-512.png", "sizes", "512x512", "type", "image/png"),
             Map.of("src", "/icons/maskable-512.png", "sizes", "512x512", "type", "image/png", "purpose", "maskable")));
-        m.put("shortcuts", List.of(Map.of("name", "Sản phẩm", "url", "/products"), Map.of("name", "Giỏ hàng", "url", "/cart"), Map.of("name", "Tra cứu đơn", "url", "/track"), Map.of("name", "Đấu giá", "url", "/auctions")));
+        m.put("shortcuts", List.of(Map.of("name", "Sản phẩm", "url", "/products"), Map.of("name", "Giỏ hàng", "url", "/cart"), Map.of("name", "Tra cứu đơn", "url", "/track")));
         m.put("categories", List.of("shopping"));
         return m;
     }
