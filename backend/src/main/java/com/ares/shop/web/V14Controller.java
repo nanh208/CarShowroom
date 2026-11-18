@@ -4,27 +4,23 @@ import com.ares.shop.model.*;
 import com.ares.shop.repo.*;
 import com.ares.shop.service.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.concurrent.ConcurrentLinkedDeque;
 
-/** v14: mua định kỳ, tiếp thị liên kết, đa tiền tệ, Web Push. */
+/** v14: mua định kỳ, tiếp thị liên kết và đa tiền tệ. */
 @RestController
 public class V14Controller {
     private final SubscriptionRepo subs; private final SubscriptionService subService; private final ProductRepo products; private final VariantRepo variants;
     private final AffiliateRepo affs; private final CommissionRepo coms; private final AffiliateService affService; private final UserRepo users;
-    private final SettingRepo settings; private final PushSubRepo pushSubs; private final PushService push; private final boolean sandbox;
+    private final SettingRepo settings;
     private final ObjectMapper json = new ObjectMapper();
     public V14Controller(SubscriptionRepo subs, SubscriptionService subService, ProductRepo products, VariantRepo variants, AffiliateRepo affs, CommissionRepo coms,
-                         AffiliateService affService, UserRepo users, SettingRepo settings, PushSubRepo pushSubs, PushService push,
-                         @Value("${app.payments.sandbox.enabled:true}") boolean sandbox) {
+                          AffiliateService affService, UserRepo users, SettingRepo settings) {
         this.subs = subs; this.subService = subService; this.products = products; this.variants = variants; this.affs = affs; this.coms = coms; this.affService = affService;
-        this.users = users; this.settings = settings; this.pushSubs = pushSubs; this.push = push; this.sandbox = sandbox;
+        this.users = users; this.settings = settings;
     }
     static boolean blank(String s) { return s == null || s.isBlank(); }
 
@@ -192,68 +188,4 @@ public class V14Controller {
         return currency();
     }
 
-    // ================= Web Push =================
-    @GetMapping("/api/public/push/key")
-    public Map<String, Object> pushKey() { return Map.of("publicKey", push.publicKey()); }
-    public record PushSubReq(String endpoint, Map<String, String> keys) {}
-    @PostMapping("/api/push/subscribe") @Transactional
-    public Map<String, Object> subscribe(@RequestBody PushSubReq r) {
-        User u = Current.user();
-        if (r.endpoint() == null || r.endpoint().length() > 600 || r.keys() == null || blank(r.keys().get("p256dh")) || blank(r.keys().get("auth"))) throw ApiException.bad("Đăng ký push không hợp lệ");
-        if (!push.endpointAllowed(r.endpoint())) throw ApiException.bad("Dịch vụ push không được hỗ trợ");
-        try { if (Base64.getUrlDecoder().decode(r.keys().get("p256dh")).length != 65 || Base64.getUrlDecoder().decode(r.keys().get("auth")).length != 16) throw new IllegalArgumentException(); }
-        catch (Exception e) { throw ApiException.bad("Khoá push không hợp lệ"); }
-        PushSub s = pushSubs.findByEndpoint(r.endpoint()).orElseGet(PushSub::new);
-        s.endpoint = r.endpoint(); s.userId = u.id; s.p256dh = r.keys().get("p256dh"); s.auth = r.keys().get("auth"); s.failures = 0; pushSubs.save(s);
-        return Map.of("ok", true, "id", s.id, "devices", pushSubs.findByUserId(u.id).size());
-    }
-    public record EndpointReq(String endpoint) {}
-    @PostMapping("/api/push/unsubscribe") @Transactional
-    public Map<String, Object> unsubscribe(@RequestBody EndpointReq r) {
-        Long uid = Current.user().id;
-        pushSubs.findByEndpoint(String.valueOf(r.endpoint())).filter(s -> uid.equals(s.userId)).ifPresent(pushSubs::delete);
-        return Map.of("ok", true, "devices", pushSubs.findByUserId(uid).size());
-    }
-    @GetMapping("/api/push/status")
-    public Map<String, Object> pushStatus() { return Map.of("devices", pushSubs.findByUserId(Current.user().id).size()); }
-    /** Gửi thử tới chính thiết bị của mình. */
-    @PostMapping("/api/push/test")
-    public Map<String, Object> pushTest() {
-        User u = Current.user(); int ok = push.sendToUser(u.id, "Ares Toys", "Thông báo đẩy đã hoạt động trên thiết bị này 🎉", "/account");
-        return Map.of("delivered", ok, "devices", pushSubs.findByUserId(u.id).size());
-    }
-    @GetMapping("/api/admin/push/subscriptions")
-    public List<Map<String, Object>> allPush() {
-        return pushSubs.findAll().stream().map(s -> { Map<String, Object> m = new LinkedHashMap<>(); m.put("id", s.id); m.put("userId", s.userId);
-            m.put("service", java.net.URI.create(s.endpoint).getHost()); m.put("sent", s.sent); m.put("failures", s.failures); m.put("lastStatus", s.lastStatus); m.put("lastSentAt", s.lastSentAt); m.put("createdAt", s.createdAt); return m; }).toList();
-    }
-    public record BroadcastReq(String title, String body, String url) {}
-    @PostMapping("/api/admin/push/broadcast")
-    public Map<String, Object> broadcast(@RequestBody BroadcastReq r) {
-        if (blank(r.title()) || r.title().length() > 80) throw ApiException.bad("Tiêu đề 1–80 ký tự");
-        if (r.body() != null && r.body().length() > 240) throw ApiException.bad("Nội dung tối đa 240 ký tự");
-        String url = blank(r.url()) ? "/" : r.url(); if (!url.startsWith("/")) throw ApiException.bad("Liên kết phải là đường dẫn trong shop (bắt đầu bằng /)");
-        int ok = 0, fail = 0;
-        for (PushSub s : List.copyOf(pushSubs.findAll())) { int c = push.send(s, Map.of("title", r.title(), "body", r.body() == null ? "" : r.body(), "url", url, "tag", "broadcast")); if (c >= 200 && c < 300) ok++; else fail++; }
-        return Map.of("delivered", ok, "failed", fail);
-    }
-
-    // ---- Hộp thư push sandbox (chỉ khi bật sandbox): nhận bản tin đã mã hoá để kiểm thử end-to-end ----
-    private final Map<String, Deque<Map<String, Object>>> inbox = new java.util.concurrent.ConcurrentHashMap<>();
-    @PostMapping("/api/public/push/sandbox-inbox/{id}")
-    public org.springframework.http.ResponseEntity<Void> inboxPost(@PathVariable String id, @RequestBody(required = false) byte[] body,
-                                                                    @RequestHeader Map<String, String> h) {
-        if (!sandbox) throw ApiException.notFound("Không tìm thấy");
-        if (id.length() > 64 || inbox.size() > 100) throw ApiException.bad("Hộp thư sandbox đầy");
-        var q = inbox.computeIfAbsent(id, k -> new ConcurrentLinkedDeque<>());
-        Map<String, Object> m = new LinkedHashMap<>(); m.put("at", LocalDateTime.now().toString()); m.put("body", Base64.getEncoder().encodeToString(body == null ? new byte[0] : body));
-        m.put("contentEncoding", h.get("content-encoding")); m.put("ttl", h.get("ttl")); m.put("authorization", h.get("authorization"));
-        q.addFirst(m); while (q.size() > 20) q.removeLast();
-        return org.springframework.http.ResponseEntity.status(HttpStatus.CREATED).build();
-    }
-    @GetMapping("/api/public/push/sandbox-inbox/{id}")
-    public Collection<Map<String, Object>> inboxGet(@PathVariable String id) {
-        if (!sandbox) throw ApiException.notFound("Không tìm thấy");
-        return inbox.getOrDefault(id, new ConcurrentLinkedDeque<>());
-    }
 }

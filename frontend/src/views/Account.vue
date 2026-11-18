@@ -120,7 +120,6 @@
     <AccountSubscriptions v-if="tab === 'subscriptions'" />
     <AccountAffiliate v-if="tab === 'affiliate'" />
     <div v-if="tab === 'settings'" class="grid grid-2">
-      <PushToggle />
       <div class="card">
         <h3>Xác thực 2 bước (TOTP)</h3>
         <p class="muted small">Bảo vệ tài khoản bằng mã 6 số từ Google Authenticator / Authy mỗi lần đăng nhập.</p>
@@ -178,7 +177,6 @@ import api, { errMsg } from '../api'
 import Gauge from '../components/Gauge.vue'
 import AccountSubscriptions from '../components/AccountSubscriptions.vue'
 import AccountAffiliate from '../components/AccountAffiliate.vue'
-import PushToggle from '../components/PushToggle.vue'
 import AddressPicker from '../components/AddressPicker.vue'
 import { toast } from '../stores/prefs'
 const TIERS = [{ name: 'Đồng', label: 'mặc định', at: 0 }, { name: 'Bạc', label: 'chi 3 tr', at: 300 }, { name: 'Vàng', label: 'chi 10 tr', at: 1000 }, { name: 'Kim cương', label: 'chi 20 tr', at: 2000 }]
