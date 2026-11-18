@@ -97,9 +97,14 @@ public class MoMoService {
                 .header("Content-Type", "application/json").timeout(Duration.ofSeconds(10))
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
         HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-        JsonNode n = json.readTree(res.body());
+        String resBody = res.body() == null ? "" : res.body().trim();
+        if (res.statusCode() != 200 || !resBody.startsWith("{")) {
+            throw new IllegalStateException("MoMo Gateway phan hoi ma " + res.statusCode()
+                    + (resBody.startsWith("<") ? " (HTML error/firewall)" : ": " + resBody));
+        }
+        JsonNode n = json.readTree(resBody);
         if (n.path("resultCode").asInt(-1) != 0 || !n.hasNonNull("payUrl"))
-            throw new IllegalStateException("MoMo: " + n.path("message").asText("không tạo được giao dịch"));
+            throw new IllegalStateException("MoMo: " + n.path("message").asText("khong tao duoc giao dich"));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("payUrl", n.path("payUrl").asText());
         out.put("qrCodeUrl", n.path("qrCodeUrl").asText(""));

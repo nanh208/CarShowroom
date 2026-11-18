@@ -137,6 +137,24 @@
             </template>
           </div>
 
+          <!-- Khung hỗ trợ kiểm thử Sandbox khi phát triển -->
+          <div v-if="cfg.devSimulate" class="sandbox-simulator-box">
+            <div class="ssb-header">
+              <span class="badge badge-sandbox">MÔI TRƯỜNG KIỂM THỬ SANDBOX</span>
+            </div>
+            <p class="ssb-desc">
+              Hệ thống thử nghiệm kết nối cổng ngân hàng & ví điện tử. Bạn có thể nhấn nút dưới đây để mô phỏng hoàn tất thanh toán:
+            </p>
+            <button
+              type="button"
+              class="btn btn-block btn-sandbox-confirm"
+              :disabled="busy || confirming"
+              @click="confirmSandboxPayment"
+            >
+              {{ confirming ? 'Đang xác nhận trên hệ thống...' : 'MÔ PHỎNG XÁC NHẬN THANH TOÁN (SANDBOX)' }}
+            </button>
+          </div>
+
           <!-- Trạng thái chờ tiền về -->
           <div class="momo-listening-box">
             <div class="pulse-ring">
@@ -230,14 +248,33 @@ async function openVnPay() {
   } catch (e) { toast(errMsg(e), 'error'); busy.value = false }
 }
 
+const confirming = ref(false)
+
+async function confirmSandboxPayment() {
+  if (confirming.value || !o.value) return
+  confirming.value = true
+  try {
+    const { data } = await api.post(`/payment/sandbox-confirm/${o.value.code}`)
+    toast(data.message || 'Xác nhận thanh toán Sandbox thành công!')
+    await poll()
+  } catch (e) {
+    toast(errMsg(e), 'error')
+  } finally {
+    confirming.value = false
+  }
+}
+
 async function openMoMo() {
-  if (momoPayUrl.value) { location.href = momoPayUrl.value; return }
+  if (momoPayUrl.value && !momoPayUrl.value.includes('sandbox=true')) { location.href = momoPayUrl.value; return }
   busy.value = true
   try {
     const { data } = await api.post('/payment/momo/create-url', { orderCode: o.value.code })
     momoPayUrl.value = data.payUrl || ''
+    if (data.sandboxNotice) {
+      toast(data.sandboxNotice, 'info')
+    }
     gatewayQr.value = await toQrImage(data.qrCodeUrl)
-    if (!gatewayQr.value && momoPayUrl.value) location.href = momoPayUrl.value
+    if (!data.sandbox && !gatewayQr.value && momoPayUrl.value) location.href = momoPayUrl.value
   } catch (e) { toast(errMsg(e), 'error') } finally { busy.value = false }
 }
 
@@ -663,6 +700,55 @@ onUnmounted(() => { if (pollTimer) clearInterval(pollTimer) })
   color: var(--muted);
   text-align: center;
   margin-top: 4px;
+}
+
+.sandbox-simulator-box {
+  margin: 16px 0;
+  padding: 16px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1.5px dashed rgba(245, 158, 11, 0.4);
+  border-radius: 8px;
+}
+.ssb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.badge-sandbox {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #f59e0b;
+  color: #111827;
+}
+.ssb-desc {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text, #334155);
+  margin-bottom: 12px;
+}
+.btn-sandbox-confirm {
+  background: #10b981;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.92rem;
+  padding: 12px 16px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  letter-spacing: 0.02em;
+}
+.btn-sandbox-confirm:hover:not(:disabled) {
+  background: #059669;
+  transform: translateY(-1px);
+}
+.btn-sandbox-confirm:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 </style>

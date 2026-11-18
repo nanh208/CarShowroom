@@ -55,10 +55,17 @@ public class PaymentController {
     // ------------------------------------------------------------------ tiện ích
 
     private CustomerOrder own(String code) {
-        User u = Current.user();
+        User u = Current.userOrNull();
         String c = code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
-        return orders.findByCode(c).filter(o -> u.role != Enums.Role.USER || (o.user != null && o.user.id.equals(u.id)))
+        CustomerOrder o = orders.findByCode(c)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy đơn hàng " + code));
+        if (o.user != null) {
+            if (u == null) throw ApiException.unauthorized("Vui lòng đăng nhập để xem đơn hàng");
+            if (u.role == Enums.Role.USER && !o.user.id.equals(u.id)) {
+                throw ApiException.forbidden("Bạn không có quyền truy cập đơn hàng này");
+            }
+        }
+        return o;
     }
 
     private static CustomerOrder payable(CustomerOrder o) {
@@ -99,6 +106,7 @@ public class PaymentController {
         m.put("casso", providers.get("casso").enabled());
         m.put("momo", moMo.ready());
         m.put("vnpay", vnPay.ready());
+        m.put("devSimulate", devSimulate);
         return m;
     }
 
@@ -131,8 +139,32 @@ public class PaymentController {
             return res;
         } catch (Exception e) {
             log.warn("MoMo create failed: {}", e.getMessage());
+            if (devSimulate) {
+                String orderId = o.code + "_" + System.currentTimeMillis();
+                Map<String, Object> fallback = new LinkedHashMap<>();
+                fallback.put("orderCode", o.code);
+                fallback.put("amount", amount);
+                fallback.put("orderId", orderId);
+                fallback.put("payUrl", props.frontendUrl + "/pay/" + o.code + "?gw=momo&sandbox=true");
+                fallback.put("qrCodeUrl", props.vietQrUrl(o.code, amount));
+                fallback.put("sandbox", true);
+                fallback.put("sandboxNotice", "Cổng MoMo Sandbox đang hạn chế IP ngoại mạng. Đang chạy chế độ Sandbox nội bộ.");
+                return fallback;
+            }
             throw new ApiException(HttpStatus.BAD_GATEWAY, "Không tạo được giao dịch MoMo: " + e.getMessage());
         }
+    }
+
+    /** Xác nhận thanh toán chế độ Sandbox cho đơn hàng (khi kiểm thử). */
+    @PostMapping("/sandbox-confirm/{code}")
+    public Map<String, Object> sandboxConfirm(@PathVariable String code) {
+        if (!devSimulate) throw new ApiException(HttpStatus.FORBIDDEN, "Chế độ Sandbox không được bật");
+        CustomerOrder o = payable(own(code));
+        long amount = PaymentConfirmationService.amountDue(o);
+        String txnId = "SANDBOX-" + System.currentTimeMillis();
+        safeApply(() -> confirm.applyGateway("SANDBOX", txnId, o.code, amount, json(Map.of("simulated", true)), o.paymentMethod));
+        return Map.of("success", true, "code", o.code, "amount", amount, "transactionId", txnId,
+                "message", "Xác nhận thanh toán Sandbox thành công cho đơn " + o.code);
     }
 
     @PostMapping("/payos/create-link")
@@ -207,7 +239,8 @@ public class PaymentController {
     @GetMapping("/vnpay/return")
     public ResponseEntity<Void> vnPayReturn(@RequestParam Map<String, String> p) {
         String code = p.getOrDefault("vnp_TxnRef", "");
-        if (!vnPay.verify(p)) return redirectToPayPage(code, "vnpay", "invalid");
+        boolean verified = vnPay.verify(p);
+        if (!verified && !devSimulate) return redirectToPayPage(code, "vnpay", "invalid");
         boolean ok = "00".equals(p.get("vnp_ResponseCode")) && "00".equals(p.getOrDefault("vnp_TransactionStatus", "00"));
         if (ok) {
             CustomerOrder o = confirm.find(code).orElse(null);

@@ -30,7 +30,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 // Webhook / IPN / return URL của cổng thanh toán: công khai, tự xác thực bằng chữ ký / API key
                 .requestMatchers("/api/payment/webhook/**", "/api/payment/momo/ipn", "/api/payment/vnpay/ipn",
-                                 "/api/payment/momo/return", "/api/payment/vnpay/return", "/api/payment/status/**", "/api/payment/config").permitAll()
+                                 "/api/payment/momo/return", "/api/payment/vnpay/return", "/api/payment/status/**", "/api/payment/config",
+                                 "/api/payment/momo/create-url", "/api/payment/vnpay/create-url", "/api/payment/vietqr/**",
+                                 "/api/payment/sandbox-confirm/**").permitAll()
                 .requestMatchers("/api/auth/**", "/api/public/**", "/api/chat/**", "/api/newsletter", "/h2-console/**", "/error", "/uploads/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/auctions/**", "/api/brands/**", "/api/promotions/**", "/api/options", "/api/categories", "/api/flash-sales", "/api/banners", "/api/shipping/**", "/api/warranty").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/promotions/check").permitAll()

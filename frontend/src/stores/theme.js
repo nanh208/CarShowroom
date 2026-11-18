@@ -1,12 +1,12 @@
-// Giao diện: 'v2' (Racing Poster 2.0 theo yêu cầu). Gắn vào <html data-theme>.
+// Giao diện: 'v1' (Collector Studio 1.0) hoặc 'v2' (Racing Poster 2.0). Gắn vào <html data-theme>.
 import { ref, watch, reactive } from 'vue'
 
 const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('theme') : null
-export const theme = ref(saved === 'v1' ? 'v2' : (saved || 'v2'))
-const apply = v => { document.documentElement.dataset.theme = v || 'v2' }
+export const theme = ref(saved || 'v1')
+const apply = v => { document.documentElement.dataset.theme = v || 'v1' }
 apply(theme.value)
 watch(theme, v => {
-  const finalVal = v || 'v2'
+  const finalVal = v || 'v1'
   localStorage.setItem('theme', finalVal)
   apply(finalVal)
 })

@@ -20,7 +20,23 @@
 
       <router-link :to="{ path: '/login', query: { redirect: '/checkout' } }" class="btn btn-sm btn-outline">Đăng nhập để tích điểm</router-link></div>
 
-    <div v-if="!cart.items.length" class="empty card">Giỏ hàng trống. <router-link to="/products">Mua sắm ngay →</router-link></div>
+    <div v-if="!cart.items.length" class="card checkout-empty-card">
+      <div class="checkout-empty-icon-wrap">
+        <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="9" cy="21" r="1"/>
+          <circle cx="20" cy="21" r="1"/>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+        </svg>
+      </div>
+      <h2 class="checkout-empty-title">Giỏ hàng của bạn đang trống</h2>
+      <p class="checkout-empty-sub">
+        Bạn chưa có sản phẩm mô hình xe nào trong giỏ hàng để thực hiện thanh toán. Hãy khám phá ngay các bộ sưu tập xe tĩnh, siêu xe diecast cao cấp và phụ kiện sa bàn tại ARES Toys!
+      </p>
+      <div class="checkout-empty-actions">
+        <router-link to="/products" class="btn btn-primary btn-lg">Khám phá danh mục xe mô hình</router-link>
+        <router-link to="/promotions" class="btn btn-outline btn-lg">Xem voucher & khuyến mãi</router-link>
+      </div>
+    </div>
 
     <div v-else class="layout">
 
@@ -862,7 +878,7 @@ async function submit() {
 }
 
 onMounted(async () => {
-
+  window.scrollTo({ top: 0, behavior: 'instant' })
   await loadCatalog(); quote(); bundleQuote().catch(() => {}); autoBest().catch(() => {}); validateCartItems().catch(() => {})
 
   api.get('/promotions').then(r => { vouchers.value = r.data })
@@ -886,6 +902,47 @@ onMounted(async () => {
 
 
 <style scoped>
+
+.checkout-empty-card {
+  text-align: center;
+  padding: 64px 24px;
+  max-width: 680px;
+  margin: 32px auto 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 12px;
+}
+.checkout-empty-icon-wrap {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(224, 86, 36, 0.1);
+  color: var(--accent, #e05624);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+.checkout-empty-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin-bottom: 12px;
+  color: var(--text, #1e293b);
+}
+.checkout-empty-sub {
+  font-size: 0.98rem;
+  line-height: 1.6;
+  max-width: 520px;
+  margin: 0 auto 28px;
+  color: var(--muted, #64748b);
+}
+.checkout-empty-actions {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
 
 .layout { display: grid; grid-template-columns: 1fr 380px; gap: 20px; align-items: start; }
 
