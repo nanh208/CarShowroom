@@ -36,7 +36,6 @@ const routes = [
   { path: '/register', component: () => import('./views/Register.vue'), meta: { bare: true } },
   { path: '/forgot-password', component: () => import('./views/ForgotPassword.vue'), meta: { bare: true } },
   { path: '/oauth-callback', component: () => import('./views/OAuthCallback.vue'), meta: { bare: true } },
-  { path: '/account/subscriptions', redirect: '/account?tab=subscriptions' },
   { path: '/account/affiliate', redirect: '/account?tab=affiliate' },
   { path: '/account', component: () => import('./views/Account.vue'), meta: { auth: true } },
   {
@@ -71,7 +70,6 @@ const routes = [
       { path: 'translations', component: () => import('./views/admin/AdminTranslations.vue') },
       { path: 'payments', component: () => import('./views/admin/AdminPayments.vue') },
       { path: 'fulfillment', component: () => import('./views/admin/AdminFulfillment.vue') },
-      { path: 'subscriptions', component: () => import('./views/admin/AdminSubscriptions.vue') },
       { path: 'forecast', component: () => import('./views/admin/AdminForecast.vue') },
       { path: 'fraud', component: () => import('./views/admin/AdminFraud.vue') },
       { path: 'affiliates', component: () => import('./views/admin/AdminAffiliates.vue') },

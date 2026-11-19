@@ -13,84 +13,14 @@ import java.util.*;
 /** v14: mua định kỳ, tiếp thị liên kết và đa tiền tệ. */
 @RestController
 public class V14Controller {
-    private final SubscriptionRepo subs; private final SubscriptionService subService; private final ProductRepo products; private final VariantRepo variants;
     private final AffiliateRepo affs; private final CommissionRepo coms; private final AffiliateService affService; private final UserRepo users;
     private final SettingRepo settings;
     private final ObjectMapper json = new ObjectMapper();
-    public V14Controller(SubscriptionRepo subs, SubscriptionService subService, ProductRepo products, VariantRepo variants, AffiliateRepo affs, CommissionRepo coms,
-                          AffiliateService affService, UserRepo users, SettingRepo settings) {
-        this.subs = subs; this.subService = subService; this.products = products; this.variants = variants; this.affs = affs; this.coms = coms; this.affService = affService;
+    public V14Controller(AffiliateRepo affs, CommissionRepo coms, AffiliateService affService, UserRepo users, SettingRepo settings) {
+        this.affs = affs; this.coms = coms; this.affService = affService;
         this.users = users; this.settings = settings;
     }
     static boolean blank(String s) { return s == null || s.isBlank(); }
-
-    // ================= Mua định kỳ =================
-    public static final List<Integer> INTERVALS = List.of(7, 14, 30, 60, 90);
-    public record SubReq(Long productId, Long variantId, Integer quantity, Integer intervalDays, String buyerName, String phone, String shippingAddress, String city, String paymentMethod) {}
-
-    @GetMapping("/api/public/subscriptions/options")
-    public Map<String, Object> subOptions() { return Map.of("intervals", INTERVALS, "discountPct", discountPct(), "paymentMethods", List.of("COD", "BANK_QR")); }
-    int discountPct() { return settings.findById("subscription.discountPct").map(s -> { try { return Integer.parseInt(s.v); } catch (Exception e) { return 5; } }).orElse(5); }
-
-    @PostMapping("/api/subscriptions") @Transactional
-    public ProductSubscription createSub(@RequestBody SubReq r) {
-        User u = Current.user();
-        Product p = products.findById(r.productId() == null ? -1 : r.productId()).filter(x -> x.active).orElseThrow(() -> ApiException.bad("Sản phẩm không tồn tại"));
-        if (Boolean.TRUE.equals(p.preorder)) throw ApiException.bad("Sản phẩm đặt trước không hỗ trợ mua định kỳ");
-        int qty = r.quantity() == null ? 1 : r.quantity(); if (qty < 1 || qty > 10) throw ApiException.bad("Số lượng mỗi kỳ từ 1 đến 10");
-        int iv = r.intervalDays() == null ? 30 : r.intervalDays(); if (!INTERVALS.contains(iv)) throw ApiException.bad("Chu kỳ hợp lệ: 7, 14, 30, 60 hoặc 90 ngày");
-        if (blank(r.buyerName()) || blank(r.phone()) || blank(r.shippingAddress())) throw ApiException.bad("Vui lòng nhập đủ họ tên, số điện thoại và địa chỉ nhận hàng");
-        String pm = blank(r.paymentMethod()) ? "COD" : r.paymentMethod().toUpperCase(); if (!List.of("COD", "BANK_QR").contains(pm)) throw ApiException.bad("Mua định kỳ hỗ trợ COD hoặc chuyển khoản QR");
-        long unit = p.price; String name = p.name;
-        if (p.hasVariants) {
-            if (r.variantId() == null) throw ApiException.bad("Vui lòng chọn phiên bản cho \"" + p.name + "\"");
-            var v = variants.findById(r.variantId()).filter(x -> x.product.id.equals(p.id) && x.active).orElseThrow(() -> ApiException.bad("Phiên bản không tồn tại"));
-            unit = v.price; name = p.name + " – " + v.name;
-        }
-        if (subs.findByUserIdOrderByIdDesc(u.id).stream().filter(s -> !"CANCELLED".equals(s.status)).count() >= 10) throw ApiException.bad("Tối đa 10 đăng ký định kỳ đang hoạt động");
-        ProductSubscription s = new ProductSubscription();
-        s.user = users.findById(u.id).orElseThrow(); s.productId = p.id; s.variantId = p.hasVariants ? r.variantId() : null; s.productName = name; s.unitPrice = unit;
-        s.image = p.images.isEmpty() ? null : p.images.get(0); s.quantity = qty; s.intervalDays = iv; s.discountPct = discountPct();
-        s.buyerName = r.buyerName().trim(); s.phone = r.phone().trim(); s.shippingAddress = r.shippingAddress().trim(); s.city = r.city();
-        s.paymentMethod = Enums.PaymentMethod.valueOf(pm); s.nextRunAt = LocalDateTime.now().plusDays(iv);
-        return subs.save(s);
-    }
-    @GetMapping("/api/subscriptions")
-    public List<ProductSubscription> mySubs() { return subs.findByUserIdOrderByIdDesc(Current.user().id); }
-
-    public record SubPatch(String status, Integer intervalDays, Integer quantity, Boolean skip) {}
-    @PatchMapping("/api/subscriptions/{id}") @Transactional
-    public ProductSubscription patchSub(@PathVariable Long id, @RequestBody SubPatch r) {
-        ProductSubscription s = subs.findById(id).filter(x -> x.user != null && x.user.id.equals(Current.user().id)).orElseThrow(() -> ApiException.notFound("Không tìm thấy đăng ký"));
-        if ("CANCELLED".equals(s.status)) throw ApiException.bad("Đăng ký đã huỷ");
-        if (r.status() != null) {
-            String st = r.status().toUpperCase(); if (!List.of("ACTIVE", "PAUSED", "CANCELLED").contains(st)) throw ApiException.bad("Trạng thái không hợp lệ");
-            if (st.equals("ACTIVE") && !"ACTIVE".equals(s.status)) { s.failCount = 0; if (s.nextRunAt == null || s.nextRunAt.isBefore(LocalDateTime.now())) s.nextRunAt = LocalDateTime.now().plusDays(1); }
-            s.status = st;
-        }
-        if (r.intervalDays() != null) { if (!INTERVALS.contains(r.intervalDays())) throw ApiException.bad("Chu kỳ hợp lệ: 7, 14, 30, 60 hoặc 90 ngày"); s.intervalDays = r.intervalDays(); }
-        if (r.quantity() != null) { if (r.quantity() < 1 || r.quantity() > 10) throw ApiException.bad("Số lượng mỗi kỳ từ 1 đến 10"); s.quantity = r.quantity(); }
-        if (Boolean.TRUE.equals(r.skip())) s.nextRunAt = (s.nextRunAt == null ? LocalDateTime.now() : s.nextRunAt).plusDays(s.intervalDays);
-        return subs.save(s);
-    }
-    @GetMapping("/api/admin/subscriptions")
-    public List<ProductSubscription> allSubs() { return subs.findAllByOrderByIdDesc(); }
-    @PostMapping("/api/admin/subscriptions/run-due")
-    public Map<String, Object> runDue() { return subService.runDue(); }
-    /** Chạy ngay 1 đăng ký (admin) — bỏ qua hạn, dùng cho xử lý thủ công / kiểm thử. */
-    @PostMapping("/api/admin/subscriptions/{id}/run")
-    public Map<String, Object> runNow(@PathVariable Long id) {
-        ProductSubscription s = subs.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy đăng ký"));
-        if (!"ACTIVE".equals(s.status)) throw ApiException.bad("Chỉ chạy được đăng ký đang hoạt động");
-        CustomerOrder o = subService.runOne(s);
-        var fresh = subs.findById(id).orElse(s);
-        return o == null ? Map.of("ok", false, "error", String.valueOf(fresh.lastError), "status", fresh.status) : Map.of("ok", true, "orderCode", o.code, "total", o.total, "nextRunAt", fresh.nextRunAt);
-    }
-    @PutMapping("/api/admin/subscriptions/settings")
-    public Map<String, Object> subSettings(@RequestBody Map<String, Object> r) {
-        int pct = r.get("discountPct") instanceof Number n ? n.intValue() : -1; if (pct < 0 || pct > 30) throw ApiException.bad("Giảm giá định kỳ từ 0 đến 30%");
-        AppSetting s = new AppSetting(); s.k = "subscription.discountPct"; s.v = String.valueOf(pct); settings.save(s); return subOptions();
-    }
 
     // ================= Tiếp thị liên kết =================
     double defaultPct() { return settings.findById("affiliate.pct").map(s -> { try { return Double.parseDouble(s.v); } catch (Exception e) { return 5.0; } }).orElse(5.0); }
