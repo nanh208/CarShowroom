@@ -22,7 +22,7 @@
 import { reactive, ref } from 'vue'
 import api, { errMsg } from '../../api'
 import { toast } from '../../stores/prefs'
-const TPL = [{ title: 'Flash sale cuối tuần — giảm đến 30%', body: 'Từ 20h tối nay, số lượng có hạn. Đặt nhắc nhở ngay!', link: '/products' }, { title: 'Hàng mới về: bộ sưu tập JDM Legends', body: 'Skyline, Supra, NSX — đủ tỉ lệ 1:64 đến 1:24.', link: '/collections/jdm-legends' }]
+const TPL = [{ title: 'Flash sale cuối tuần — giảm đến 30%', body: 'Từ 20h tối nay, số lượng có hạn. Đặt nhắc nhở ngay!', link: '/products' }, { title: 'Hàng mới về: JDM Legends', body: 'Skyline, Supra, NSX — đủ tỉ lệ 1:64 đến 1:24.', link: '/products' }]
 const f = reactive({ audience: 'ALL', title: '', body: '', link: '' }), busy = ref(false), sent = ref(null)
 async function send() {
   if (!confirm('Gửi thông báo này?')) return

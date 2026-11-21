@@ -10,7 +10,6 @@
           <router-link :to="{ path: '/products', query: { type: 'MODEL,DISPLAY' } }" :class="{ on: isModel }" @mouseenter="mega = 'cars'">{{ $t('Xe mô hình') }}</router-link>
           <router-link :to="{ path: '/products', query: { type: 'RC' } }" :class="{ on: isRC }" @mouseenter="mega = ''">{{ $t('Xe RC') }}</router-link>
           <router-link :to="{ path: '/products', query: { grp: 'ACCESSORY' } }" :class="{ on: isAcc }" @mouseenter="mega = 'acc'">{{ $t('Phụ kiện') }}</router-link>
-          <router-link to="/collections" active-class="on" @mouseenter="mega = ''">{{ $t('Bộ sưu tập') }}</router-link>
           <router-link to="/support" active-class="on" @mouseenter="mega = ''">{{ $t('Hỗ trợ') }}</router-link>
         </div>
         <div v-else class="menu">

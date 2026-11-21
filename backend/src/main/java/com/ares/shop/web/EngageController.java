@@ -16,13 +16,13 @@ import java.util.stream.*;
 @RestController
 public class EngageController {
     private final UserRepo users; private final PointRepo points; private final OrderRepo orders; private final ReviewRepo reviews; private final PromotionRepo promos;
-    private final LookbookRepo books; private final ProductRepo products; private final PreOrderRepo preorders; private final WarehouseStockRepo wh;
+    private final ProductRepo products; private final PreOrderRepo preorders; private final WarehouseStockRepo wh;
     private final NotifyService notify; private final MailService mail; private final TicketRepo tickets; private final ReturnRepo returns; private final QuestionRepo questions;
     private final SecureRandom rnd = new SecureRandom();
 
-    public EngageController(UserRepo users, PointRepo points, OrderRepo orders, ReviewRepo reviews, PromotionRepo promos, LookbookRepo books, ProductRepo products,
+    public EngageController(UserRepo users, PointRepo points, OrderRepo orders, ReviewRepo reviews, PromotionRepo promos, ProductRepo products,
                             PreOrderRepo preorders, WarehouseStockRepo wh, NotifyService notify, MailService mail, TicketRepo tickets, ReturnRepo returns, QuestionRepo questions) {
-        this.users = users; this.points = points; this.orders = orders; this.reviews = reviews; this.promos = promos; this.books = books; this.products = products;
+        this.users = users; this.points = points; this.orders = orders; this.reviews = reviews; this.promos = promos; this.products = products;
         this.preorders = preorders; this.wh = wh; this.notify = notify; this.mail = mail; this.tickets = tickets; this.returns = returns; this.questions = questions;
     }
 
@@ -109,29 +109,6 @@ public class EngageController {
         String code = personalPromo(u, Enums.VoucherKind.PERCENT, 15, "HPBD", 30, "Quà sinh nhật");
         notify.send(u, "SYSTEM", "Chúc mừng sinh nhật! 🎂", "Bạn nhận " + pts + " điểm và mã " + code + " giảm 15% (30 ngày).", "/account?tab=rewards");
         return Map.of("points", pts, "code", code);
-    }
-
-    // ===== Bộ sưu tập / lookbook =====
-    private Map<String, Object> bookView(Lookbook b, boolean withProducts) {
-        Map<String, Object> m = new LinkedHashMap<>(); m.put("id", b.id); m.put("slug", b.slug); m.put("title", b.title); m.put("subtitle", b.subtitle);
-        m.put("description", b.description); m.put("cover", b.cover); m.put("accent", b.accent); m.put("count", b.productIds.size());
-        if (withProducts) { Map<Long, Product> pm = products.findAllById(b.productIds).stream().collect(Collectors.toMap(p -> p.id, p -> p));
-            m.put("products", b.productIds.stream().map(pm::get).filter(p -> p != null && p.active).toList()); }
-        return m;
-    }
-    @GetMapping("/api/public/collections") public List<Map<String, Object>> collections() { return books.findAllByOrderBySortOrderAscIdAsc().stream().filter(b -> Boolean.TRUE.equals(b.active)).map(b -> bookView(b, false)).toList(); }
-    @GetMapping("/api/public/collections/{slug}") public Map<String, Object> collection(@PathVariable String slug) {
-        return bookView(books.findBySlug(slug).filter(b -> Boolean.TRUE.equals(b.active)).orElseThrow(() -> ApiException.notFound("Không tìm thấy bộ sưu tập")), true); }
-    @GetMapping("/api/admin/collections") public List<Lookbook> adminBooks() { return books.findAllByOrderBySortOrderAscIdAsc(); }
-    @PostMapping("/api/admin/collections") public Lookbook createBook(@RequestBody Lookbook b) { b.id = null; return books.save(checkBook(b)); }
-    @PutMapping("/api/admin/collections/{id}") public Lookbook updateBook(@PathVariable Long id, @RequestBody Lookbook b) { b.id = id; return books.save(checkBook(b)); }
-    @DeleteMapping("/api/admin/collections/{id}") public void delBook(@PathVariable Long id) { books.deleteById(id); }
-    private Lookbook checkBook(Lookbook b) {
-        if (b.title == null || b.title.isBlank()) throw ApiException.bad("Nhập tên bộ sưu tập");
-        if (b.slug == null || b.slug.isBlank()) b.slug = com.ares.shop.util.TextNormalizer.norm(b.title).replace(' ', '-');
-        b.slug = b.slug.toLowerCase().replaceAll("[^a-z0-9-]", "-");
-        books.findBySlug(b.slug).filter(x -> !x.id.equals(b.id)).ifPresent(x -> { throw ApiException.bad("Slug đã tồn tại"); });
-        if (b.active == null) b.active = true; if (b.sortOrder == null) b.sortOrder = 0; return b;
     }
 
     // ===== Đặt trước mẫu sắp ra mắt =====
