@@ -56,31 +56,20 @@
       </div>
     </section>
 
-    <section v-if="upcoming.length" class="v2wrap upc" v-reveal>
-      <div class="up-in">
-        <div class="up-copy"><span class="kick">{{ $t('Sắp ra mắt · đặt trước') }}</span><h2><span>{{ upcoming[0].name }}</span></h2>
-          <p>Phát hành dự kiến {{ d(upcoming[0].releaseDate) }} — giữ suất ngay, chỉ cọc khi hàng về.</p>
-          <div class="cdn"><div><b>{{ daysTo }}</b><small>{{ $t('ngày') }}</small></div><div><b>{{ upcoming.length }}</b><small>{{ $t('mẫu mở đặt trước') }}</small></div></div>
-          <router-link to="/upcoming" class="btn v2-black">{{ $t('Đặt trước') }} <b aria-hidden="true">›</b></router-link></div>
-        <img :src="upcoming[0].images?.[0]" alt="" loading="lazy" decoding="async" />
-      </div>
-    </section>
   </div>
 </template>
 <script setup>
 import { computed, ref, onMounted } from 'vue'
-import { vnd, d } from '../format'
+import { vnd } from '../format'
 import api from '../api'
 import CountUp from './CountUp.vue'
 const props = defineProps({ products: { type: Array, default: () => [] } })
 const year = new Date().getFullYear()
-const upcoming = ref([]), total = ref(0)
+const total = ref(0)
 const statProducts = computed(() => Math.max(total.value, props.products.length))
 const statBrands = computed(() => new Set(props.products.map(p => p.brand?.id).filter(Boolean)).size || 12)
 const statRating = computed(() => { const r = props.products.filter(p => p.reviewCount); return r.length ? (r.reduce((a, p) => a + p.rating, 0) / r.length).toFixed(1) : '4.8' })
-const daysTo = computed(() => { const x = upcoming.value[0]?.releaseDate; return x ? Math.max(0, Math.ceil((new Date(x) - Date.now()) / 864e5)) : '—' })
 onMounted(() => {
-  api.get('/public/upcoming').then(r => { upcoming.value = r.data }).catch(() => {})
   api.get('/products', { params: { size: 1 } }).then(r => { total.value = r.data.totalElements }).catch(() => {})
 })
 const find = re => props.products.find(p => re.test(p.images?.[0] || ''))
@@ -104,27 +93,13 @@ const badges = [
   ['<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>', 'Trả góp 0%']]
 </script>
 <style scoped>
-/* v12: thống kê, vệt tốc độ, bộ sưu tập, sắp ra mắt */
+/* Hero, statistics and speed lines */
 .stats { display: flex; gap: clamp(16px, 3vw, 36px); margin: 30px 0 0; padding-top: 18px; border-top: 2px solid #111; flex-wrap: wrap; }
 .stats div { margin: 0; } .stats dt { font: italic 400 clamp(1.7rem, 3vw, 2.3rem)/1 'Anton', sans-serif; color: #111; } .stats dd { margin: 4px 0 0; font: 600 .7rem 'Oswald', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #555; }
 .speed { position: absolute; z-index: 1; left: 0; right: 30%; bottom: 140px; height: 120px; pointer-events: none; }
 .speed b { position: absolute; left: 0; height: 3px; background: linear-gradient(90deg, transparent, #111); opacity: 0; }
 .speed b:nth-child(1) { top: 10px; width: 46%; } .speed b:nth-child(2) { top: 44px; width: 70%; background: linear-gradient(90deg, transparent, var(--v2-orange)); } .speed b:nth-child(3) { top: 78px; width: 38%; } .speed b:nth-child(4) { top: 108px; width: 58%; }
-.cols { padding-top: 56px; } .ch { gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 20px; } .ch h2 { margin: 6px 0 0; }
-.crow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.col { position: relative; aspect-ratio: 3/4; overflow: hidden; background: #111; color: #fff; display: block; }
-.col img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .72; }
-.col div { position: absolute; inset: auto 0 0 0; padding: 16px; background: linear-gradient(180deg, transparent, rgba(0,0,0,.88)); border-bottom: 5px solid var(--ac); display: flex; flex-direction: column; gap: 2px; }
-.col small { font: 600 .66rem 'Oswald', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #ccc; } .col b { font: italic 400 1.6rem/1.05 'Anton', sans-serif; text-transform: uppercase; } .col em { font-style: normal; font-weight: 700; font-size: .8rem; color: var(--ac); filter: brightness(1.35); }
-.upc { padding: 56px 0 8px; }
-.up-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); background: #111; color: #fff; overflow: hidden; position: relative; }
-.up-in::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: repeating-linear-gradient(0deg, #fff 0 10px, #111 10px 20px); }
-.up-copy { padding: clamp(24px, 4vw, 48px) clamp(24px, 4vw, 48px) clamp(24px, 4vw, 48px) clamp(34px, 5vw, 60px); display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
-.up-copy h2 { color: #fff; font-size: clamp(1.6rem, 3.4vw, 2.6rem); margin: 0; } .up-copy p { color: #ccc; margin: 0; max-width: 420px; }
-.cdn { display: flex; gap: 22px; } .cdn b { display: block; font: italic 400 2.4rem/1 'Anton', sans-serif; color: var(--v2-orange); } .cdn small { font: 600 .68rem 'Oswald', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #aaa; }
-.up-in img { width: 100%; height: 100%; min-height: 280px; object-fit: cover; }
-@media (max-width: 1000px) { .crow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 700px) { .up-in { grid-template-columns: 1fr; } .up-in img { min-height: 0; aspect-ratio: 16/10; order: -1; } .col { aspect-ratio: 4/5; } .speed { display: none; } }
+@media (max-width: 700px) { .speed { display: none; } }
 
 /* Chuyển động vào trang: nhẹ, nhanh, 1 lần — tắt khi reduced-motion */
 @media (prefers-reduced-motion: no-preference) {

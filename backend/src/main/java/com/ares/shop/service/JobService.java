@@ -13,17 +13,16 @@ import java.util.function.Supplier;
 /** Tác vụ nền định kỳ (@Scheduled). Mỗi lần chạy ghi JobRun; admin xem & chạy tay ở /admin/jobs. */
 @Service
 public class JobService {
-    private final AbandonedCartRepo carts; private final ProductRepo products; private final PreOrderRepo preorders; private final PromotionRepo promos;
+    private final AbandonedCartRepo carts; private final ProductRepo products; private final PromotionRepo promos;
     private final OrderRepo orders; private final UserRepo users; private final MailService mail; private final NotifyService notify; private final JobRunRepo runs;
-    public JobService(AbandonedCartRepo carts, ProductRepo products, PreOrderRepo preorders, PromotionRepo promos, OrderRepo orders, UserRepo users,
+    public JobService(AbandonedCartRepo carts, ProductRepo products, PromotionRepo promos, OrderRepo orders, UserRepo users,
                       MailService mail, NotifyService notify, JobRunRepo runs) {
-        this.carts = carts; this.products = products; this.preorders = preorders; this.promos = promos; this.orders = orders; this.users = users;
+        this.carts = carts; this.products = products; this.promos = promos; this.orders = orders; this.users = users;
         this.mail = mail; this.notify = notify; this.runs = runs;
     }
     public static final Map<String, String> JOBS = new LinkedHashMap<>();
     static {
         JOBS.put("cart-reminder", "Nhắc giỏ hàng bị bỏ quên (> 2 giờ, tối đa 1 lần/24h) — mỗi 15 phút");
-        JOBS.put("preorder-release", "Báo hàng về cho khách đặt trước khi mẫu đã phát hành và có tồn — mỗi 10 phút");
         JOBS.put("promo-expire", "Tắt voucher đã hết hạn hoặc hết lượt — mỗi giờ");
         JOBS.put("daily-digest", "Email tổng kết doanh số hôm qua cho admin — 08:00 hằng ngày");
         JOBS.put("review-request", "Mời đánh giá đơn đã giao 3 ngày — 09:00 hằng ngày");
@@ -37,7 +36,6 @@ public class JobService {
     @Transactional public String run(String job, String trigger) {
         return switch (job) {
             case "cart-reminder" -> track(job, trigger, this::cartReminder);
-            case "preorder-release" -> track(job, trigger, this::preorderRelease);
             case "promo-expire" -> track(job, trigger, this::promoExpire);
             case "daily-digest" -> track(job, trigger, this::dailyDigest);
             case "review-request" -> track(job, trigger, this::reviewRequest);
@@ -45,7 +43,6 @@ public class JobService {
         };
     }
     @Scheduled(fixedDelay = 15 * 60_000, initialDelay = 90_000) public void s1() { run("cart-reminder", "auto"); }
-    @Scheduled(fixedDelay = 10 * 60_000, initialDelay = 60_000) public void s2() { run("preorder-release", "auto"); }
     @Scheduled(cron = "0 5 * * * *") public void s3() { run("promo-expire", "auto"); }
     @Scheduled(cron = "0 0 8 * * *") public void s4() { run("daily-digest", "auto"); }
     @Scheduled(cron = "0 0 9 * * *") public void s5() { run("review-request", "auto"); }
@@ -59,18 +56,6 @@ public class JobService {
             c.remindedAt = now; carts.save(c); n++;
         }
         return "Đã nhắc " + n + " giỏ";
-    }
-    String preorderRelease() {
-        int n = 0; var today = LocalDate.now();
-        for (Product p : products.findAll()) {
-            if (!Boolean.TRUE.equals(p.preorder) || p.releaseDate == null || p.releaseDate.isAfter(today) || p.stock <= 0) continue;
-            for (PreOrder o : preorders.findByProductIdAndStatus(p.id, "WAITING")) {
-                o.status = "NOTIFIED"; o.notifiedAt = LocalDateTime.now(); preorders.save(o); n++;
-                mail.send(o.email, "Hàng về: " + p.name, "PREORDER", "Mẫu " + p.name + " bạn đặt trước đã về kho. Hoàn tất đơn trong 72 giờ: /products/" + p.id);
-                if (o.userId != null) users.findById(o.userId).ifPresent(u -> notify.send(u, "SYSTEM", "Hàng đặt trước đã về", p.name + " đã sẵn sàng.", "/products/" + p.id));
-            }
-        }
-        return "Đã báo " + n + " khách";
     }
     String promoExpire() {
         int n = 0; var today = LocalDate.now();

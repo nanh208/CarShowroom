@@ -12,18 +12,18 @@ import java.time.*;
 import java.util.*;
 import java.util.stream.*;
 
-/** v12: phần thưởng (điểm danh, vòng quay, sinh nhật, huy hiệu), bộ sưu tập, đặt trước, kho theo chi nhánh, thông báo hàng loạt, dòng thời gian khách. */
+/** v12: phần thưởng (điểm danh, vòng quay, sinh nhật, huy hiệu), kho theo chi nhánh, thông báo hàng loạt, dòng thời gian khách. */
 @RestController
 public class EngageController {
     private final UserRepo users; private final PointRepo points; private final OrderRepo orders; private final ReviewRepo reviews; private final PromotionRepo promos;
-    private final ProductRepo products; private final PreOrderRepo preorders; private final WarehouseStockRepo wh;
+    private final ProductRepo products; private final WarehouseStockRepo wh;
     private final NotifyService notify; private final MailService mail; private final TicketRepo tickets; private final ReturnRepo returns; private final QuestionRepo questions;
     private final SecureRandom rnd = new SecureRandom();
 
     public EngageController(UserRepo users, PointRepo points, OrderRepo orders, ReviewRepo reviews, PromotionRepo promos, ProductRepo products,
-                            PreOrderRepo preorders, WarehouseStockRepo wh, NotifyService notify, MailService mail, TicketRepo tickets, ReturnRepo returns, QuestionRepo questions) {
+                            WarehouseStockRepo wh, NotifyService notify, MailService mail, TicketRepo tickets, ReturnRepo returns, QuestionRepo questions) {
         this.users = users; this.points = points; this.orders = orders; this.reviews = reviews; this.promos = promos; this.products = products;
-        this.preorders = preorders; this.wh = wh; this.notify = notify; this.mail = mail; this.tickets = tickets; this.returns = returns; this.questions = questions;
+        this.wh = wh; this.notify = notify; this.mail = mail; this.tickets = tickets; this.returns = returns; this.questions = questions;
     }
 
     // ===== Phần thưởng =====
@@ -111,45 +111,6 @@ public class EngageController {
         return Map.of("points", pts, "code", code);
     }
 
-    // ===== Đặt trước mẫu sắp ra mắt =====
-    @GetMapping("/api/public/upcoming")
-    public List<Product> upcoming() { return products.findAll().stream().filter(p -> p.active && Boolean.TRUE.equals(p.preorder)).sorted(Comparator.comparing(p -> Optional.ofNullable(p.releaseDate).orElse(LocalDate.MAX))).toList(); }
-    public record PreReq(Long productId, String name, String email, String phone, Integer qty, String note) {}
-    @PostMapping("/api/public/preorders") @Transactional
-    public Map<String, Object> preorder(@RequestBody PreReq r) {
-        Product p = products.findById(Optional.ofNullable(r.productId()).orElse(-1L)).filter(x -> Boolean.TRUE.equals(x.preorder)).orElseThrow(() -> ApiException.bad("Sản phẩm không mở đặt trước"));
-        User u = Current.userOrNull();
-        String email = u != null ? u.email : r.email(); if (email == null || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) throw ApiException.bad("Email không hợp lệ");
-        int q = Math.max(1, Math.min(5, Optional.ofNullable(r.qty()).orElse(1)));
-        boolean dup = preorders.findByProductIdAndStatus(p.id, "WAITING").stream().anyMatch(x -> email.equalsIgnoreCase(x.email)); if (dup) throw ApiException.bad("Bạn đã đặt trước mẫu này");
-        PreOrder o = new PreOrder(); o.productId = p.id; o.productName = p.name; o.userId = u == null ? null : u.id; o.name = u != null ? u.fullName : r.name(); o.email = email;
-        o.phone = u != null && u.phone != null ? u.phone : r.phone(); o.qty = q; o.deposit = Optional.ofNullable(p.preorderDeposit).orElse(0L) * q; o.note = r.note(); preorders.save(o);
-        mail.send(email, "Xác nhận đặt trước " + p.name, "PREORDER", "Cảm ơn bạn đã đặt trước " + q + " × " + p.name + ".\nDự kiến phát hành: " + (p.releaseDate == null ? "đang cập nhật" : p.releaseDate)
-                + (o.deposit > 0 ? "\nTiền cọc (thanh toán khi hàng về): " + MailService.vnd(o.deposit) : "") + "\nChúng tôi sẽ báo ngay khi hàng về.");
-        return Map.of("id", o.id, "status", o.status, "releaseDate", String.valueOf(p.releaseDate));
-    }
-    @GetMapping("/api/account/preorders") public List<PreOrder> myPre() { return preorders.findByUserIdOrderByCreatedAtDesc(Current.user().id); }
-    @PostMapping("/api/account/preorders/{id}/cancel") public PreOrder cancelMine(@PathVariable Long id) {
-        PreOrder o = preorders.findById(id).filter(x -> Current.user().id.equals(x.userId)).orElseThrow(() -> ApiException.notFound("Không tìm thấy"));
-        if (!o.status.equals("WAITING") && !o.status.equals("NOTIFIED")) throw ApiException.bad("Không thể huỷ"); o.status = "CANCELLED"; return preorders.save(o); }
-    @GetMapping("/api/admin/preorders") public List<PreOrder> allPre() { return preorders.findAllByOrderByCreatedAtDesc(); }
-    @PostMapping("/api/admin/preorders/{id}/status") public PreOrder preStatus(@PathVariable Long id, @RequestBody Map<String, String> b) {
-        PreOrder o = preorders.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy")); String s = b.getOrDefault("status", "");
-        if (!Set.of("WAITING", "NOTIFIED", "CONVERTED", "CANCELLED").contains(s)) throw ApiException.bad("Trạng thái không hợp lệ"); o.status = s;
-        if (s.equals("NOTIFIED")) { o.notifiedAt = LocalDateTime.now(); arrived(o); } return preorders.save(o); }
-    /** Báo hàng về cho mọi người đang chờ một sản phẩm. */
-    @PostMapping("/api/admin/preorders/notify-product/{productId}") @Transactional
-    public Map<String, Object> notifyProduct(@PathVariable Long productId) {
-        var list = preorders.findByProductIdAndStatus(productId, "WAITING"); list.forEach(o -> { o.status = "NOTIFIED"; o.notifiedAt = LocalDateTime.now(); arrived(o); preorders.save(o); });
-        return Map.of("notified", list.size()); }
-    private void arrived(PreOrder o) {
-        mail.send(o.email, "Hàng về: " + o.productName, "PREORDER", "Mẫu " + o.productName + " bạn đặt trước đã về kho. Hoàn tất đơn trong 72 giờ để giữ hàng: /products/" + o.productId);
-        if (o.userId != null) users.findById(o.userId).ifPresent(u -> notify.send(u, "SYSTEM", "Hàng đặt trước đã về", o.productName + " đã sẵn sàng — giữ hàng 72 giờ.", "/products/" + o.productId)); }
-    @PutMapping("/api/admin/products/{id}/preorder") public Product setPre(@PathVariable Long id, @RequestBody Map<String, Object> b) {
-        Product p = products.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy")); p.preorder = Boolean.TRUE.equals(b.get("preorder"));
-        Object d = b.get("releaseDate"); p.releaseDate = d == null || d.toString().isBlank() ? null : LocalDate.parse(d.toString());
-        Object dep = b.get("deposit"); p.preorderDeposit = dep == null ? null : ((Number) dep).longValue(); return products.save(p); }
-
     // ===== Kho theo chi nhánh =====
     public static final List<String> WAREHOUSES = List.of("HCM", "HN", "DN");
     /** Đảm bảo phân bổ khớp tổng tồn: kho phụ giữ nguyên (giới hạn bởi tổng), HCM nhận phần còn lại. */
@@ -203,7 +164,6 @@ public class EngageController {
         for (var r : returns.findByUserIdOrderByCreatedAtDesc(id)) ev.add(e("RETURN", r.createdAt, "Yêu cầu " + (r.kind == null ? "đổi trả" : r.kind) + " " + r.orderCode, r.reason + " · " + r.status, "/admin/returns"));
         for (var q : questions.findAllByOrderByCreatedAtDesc()) if (q.user != null && q.user.id.equals(id)) ev.add(e("QUESTION", q.createdAt, "Hỏi về " + q.productName, q.question, "/admin/questions"));
         for (var p : points.findByUserIdOrderByCreatedAtDesc(id)) ev.add(e("POINTS", p.createdAt, (p.delta > 0 ? "+" : "") + p.delta + " điểm", p.reason, null));
-        for (var p : preorders.findByUserIdOrderByCreatedAtDesc(id)) ev.add(e("PREORDER", p.createdAt, "Đặt trước " + p.productName, p.qty + " sp · " + p.status, "/admin/preorders"));
         ev.sort((a, b) -> ((LocalDateTime) b.get("at")).compareTo((LocalDateTime) a.get("at")));
         return ev.size() > 200 ? ev.subList(0, 200) : ev;
     }

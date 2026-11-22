@@ -41,16 +41,12 @@
         </div>
       </div>
 
-      <div v-if="p.preorder" class="notify pre">
-        <b>Mẫu sắp ra mắt — mở đặt trước</b><span>Dự kiến phát hành {{ d(p.releaseDate) }}<template v-if="p.preorderDeposit"> · cọc {{ vnd(p.preorderDeposit) }} khi hàng về</template>.</span>
-        <router-link to="/upcoming" class="btn btn-sm" style="align-self:flex-start">Đặt trước ngay</router-link>
-      </div>
-      <div v-else-if="!stock" class="notify">
+      <div v-if="!stock" class="notify">
         <b>Tạm hết hàng</b><span>Để lại email, chúng tôi báo ngay khi có hàng.</span>
         <form class="row" @submit.prevent="notifyMe"><input v-model.trim="nEmail" type="email" class="input grow" :placeholder="auth.user?.email || 'Email của bạn'" aria-label="Email nhận thông báo" /><button class="btn btn-sm" :disabled="nDone">{{ nDone ? '✓ Đã đăng ký' : 'Báo tôi' }}</button></form>
       </div>
 
-      <PriceWatch v-if="!p.preorder" :product-id="p.id" :price="unitPrice" />
+      <PriceWatch :product-id="p.id" :price="unitPrice" />
       <div class="perks">
         <div><b>🚚 Giao dự kiến {{ etaLabel }}</b><span>{{ etaCity }} · hoả tốc nhận sớm hơn 1 ngày</span></div>
         <div><b>↩ Đổi trả 7 ngày</b><span>Lỗi do nhà sản xuất đổi mới miễn phí</span></div>

@@ -23,7 +23,6 @@ const routes = [
   { path: '/gift-cards', component: () => import('./views/GiftCards.vue') },
   { path: '/wishlist/shared', component: () => import('./views/SharedWishlist.vue') },
   { path: '/bundles', component: () => import('./views/Bundles.vue') },
-  { path: '/upcoming', component: () => import('./views/Upcoming.vue') },
   { path: '/finder', component: () => import('./views/ScaleFinder.vue') },
   { path: '/rewards', component: () => import('./views/Rewards.vue'), meta: { auth: true } },
   { path: '/notifications', component: () => import('./views/Notifications.vue'), meta: { auth: true } },
@@ -60,7 +59,6 @@ const routes = [
       { path: 'home-layout', component: () => import('./views/admin/AdminHomeLayout.vue') },
       { path: 'analytics', component: () => import('./views/admin/AdminAnalytics.vue') },
       { path: 'emails', component: () => import('./views/admin/AdminEmails.vue') },
-      { path: 'preorders', component: () => import('./views/admin/AdminPreorders.vue') },
       { path: 'warehouses', component: () => import('./views/admin/AdminWarehouses.vue') },
       { path: 'broadcast', component: () => import('./views/admin/AdminBroadcast.vue') },
       { path: 'translations', component: () => import('./views/admin/AdminTranslations.vue') },
@@ -92,7 +90,7 @@ router.beforeEach(async to => {
 })
 
 // Tiêu đề trang tiếng Việt cho từng màn hình
-const TITLES = [[/^\/upcoming/, 'Sắp ra mắt'], [/^\/finder/, 'Tìm mẫu phù hợp'], [/^\/rewards/, 'Phần thưởng'], [/^\/notifications/, 'Thông báo'], [/^\/$/, 'Trang chủ'], [/^\/products\/\d+/, 'Chi tiết sản phẩm'], [/^\/products/, 'Sản phẩm'], [/^\/cart/, 'Giỏ hàng'], [/^\/checkout/, 'Thanh toán'],
+const TITLES = [[/^\/finder/, 'Tìm mẫu phù hợp'], [/^\/rewards/, 'Phần thưởng'], [/^\/notifications/, 'Thông báo'], [/^\/$/, 'Trang chủ'], [/^\/products\/\d+/, 'Chi tiết sản phẩm'], [/^\/products/, 'Sản phẩm'], [/^\/cart/, 'Giỏ hàng'], [/^\/checkout/, 'Thanh toán'],
   [/^\/track/, 'Tra cứu đơn hàng'], [/^\/gift-cards/, 'Thẻ quà tặng'], [/^\/bundles/, 'Combo ưu đãi'], [/^\/wishlist/, 'Yêu thích'], [/^\/compare/, 'So sánh'],
   [/^\/account/, 'Tài khoản'], [/^\/orders/, 'Đơn hàng'], [/^\/support/, 'Hỗ trợ'], [/^\/faq/, 'Câu hỏi thường gặp'], [/^\/promotions/, 'Khuyến mãi'],
   [/^\/login/, 'Đăng nhập'], [/^\/register/, 'Đăng ký'], [/^\/admin/, 'Quản trị'], [/^\/about/, 'Về chúng tôi']]

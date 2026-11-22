@@ -30,8 +30,6 @@ public class Product {
     public String videoUrl; public String view360;
     /** Mô hình 3D (GLB/glTF) cho trình xem 3D/AR; trống → dùng mô hình minh hoạ theo loại. */
     public String model3d;
-    /** Mẫu sắp ra mắt: cho phép đặt trước, ngày phát hành dự kiến, tiền cọc. */
-    public Boolean preorder; public java.time.LocalDate releaseDate; public Long preorderDeposit;
     @ElementCollection(fetch = FetchType.EAGER) @OrderColumn
     public List<String> images = new ArrayList<>();
     @ElementCollection(fetch = FetchType.EAGER) @MapKeyColumn(name = "spec_key") @Column(name = "spec_value")
