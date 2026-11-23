@@ -64,7 +64,6 @@ const routes = [
       { path: 'translations', component: () => import('./views/admin/AdminTranslations.vue') },
       { path: 'payments', component: () => import('./views/admin/AdminPayments.vue') },
       { path: 'fulfillment', component: () => import('./views/admin/AdminFulfillment.vue') },
-      { path: 'forecast', component: () => import('./views/admin/AdminForecast.vue') },
       { path: 'fraud', component: () => import('./views/admin/AdminFraud.vue') },
       { path: 'currency', component: () => import('./views/admin/AdminCurrency.vue') },
       { path: 'price-alerts', component: () => import('./views/admin/AdminPriceAlerts.vue') },

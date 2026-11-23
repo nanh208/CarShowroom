@@ -25,7 +25,7 @@ public class StaffPermissionInterceptor implements HandlerInterceptor {
             {"categories", "catalog"}, {"brands", "catalog"}, {"questions", "questions"}, {"reviews", "reviews"}, {"tickets", "tickets"},
             {"purchase-orders", "purchasing"}, {"restock-suggestions", "purchasing"}, {"abandoned-carts", "carts"}, {"segments", "segments"},
             {"bundles", "bundles"}, {"giftcards", "bundles"}, {"home-layout", "home-layout"}, {"emails", "emails"}, {"analytics", "analytics"},
-            {"notifications", "broadcast"}, {"price-alerts", "promotions"}, {"fulfillment", "orders"}, {"payments", "orders"}, {"import", "products"}, {"export", "products"}, {"i18n", "home-layout"}, {"currency", "home-layout"}, {"forecast", "purchasing"}, {"fraud", "orders"}, {"labels", "orders"}};
+            {"notifications", "broadcast"}, {"price-alerts", "promotions"}, {"fulfillment", "orders"}, {"payments", "orders"}, {"import", "products"}, {"export", "products"}, {"i18n", "home-layout"}, {"currency", "home-layout"}, {"fraud", "orders"}, {"labels", "orders"}};
         for (String[] r : m) SECTION.put(r[0], r[1]);
     }
     private final SettingRepo settings; private final ObjectMapper json = new ObjectMapper();

@@ -13,21 +13,14 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/admin")
 public class V16OpsController {
-    final ForecastService forecast; final FraudService fraud; final LabelPdfService pdf; final OrderRepo orders; final OrderService orderService;
+    final FraudService fraud; final LabelPdfService pdf; final OrderRepo orders; final OrderService orderService;
     final ShipmentRepo shipments; final ProductRepo products; final CarrierService carriers;
-    public V16OpsController(ForecastService forecast, FraudService fraud, LabelPdfService pdf, OrderRepo orders, OrderService orderService, ShipmentRepo shipments, ProductRepo products, CarrierService carriers) {
-        this.forecast = forecast; this.fraud = fraud; this.pdf = pdf; this.orders = orders; this.orderService = orderService; this.shipments = shipments; this.products = products; this.carriers = carriers;
+    public V16OpsController(FraudService fraud, LabelPdfService pdf, OrderRepo orders, OrderService orderService, ShipmentRepo shipments, ProductRepo products, CarrierService carriers) {
+        this.fraud = fraud; this.pdf = pdf; this.orders = orders; this.orderService = orderService; this.shipments = shipments; this.products = products; this.carriers = carriers;
     }
     @org.springframework.beans.factory.annotation.Value("${app.shop.name:ARES Toys}") String shopName;
     @org.springframework.beans.factory.annotation.Value("${app.shop.phone:1900 6868}") String shopPhone;
     @org.springframework.beans.factory.annotation.Value("${app.shop.address:123 Nguyễn Văn Linh, Tân Phong, Quận 7, TP. Hồ Chí Minh}") String shopAddress;
-
-    // ---------- dự báo ----------
-    @GetMapping("/forecast")
-    public Map<String, Object> forecast(@RequestParam(defaultValue = "90") int days, @RequestParam(defaultValue = "30") int horizon,
-                                        @RequestParam(defaultValue = "7") int lead, @RequestParam(defaultValue = "0.95") double serviceLevel) {
-        return forecast.run(days, horizon, lead, serviceLevel);
-    }
 
     // ---------- gian lận ----------
     Map<String, Object> view(CustomerOrder o) {
