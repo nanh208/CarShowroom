@@ -14,7 +14,6 @@
           <router-link to="/track">{{ $t('Tra cứu đơn hàng') }}</router-link>
           <router-link to="/gift-cards">{{ $t('Thẻ quà tặng') }}</router-link>
           <router-link to="/bundles">{{ $t('Combo ưu đãi') }}</router-link>
-          <router-link to="/finder">{{ $t('Tìm mẫu phù hợp') }}</router-link>
           <router-link to="/rewards">{{ $t('Điểm danh & phần thưởng') }}</router-link>
           <router-link to="/about#terms">{{ $t('Điều khoản dịch vụ') }}</router-link>
           <router-link to="/about#privacy">{{ $t('Chính sách bảo mật') }}</router-link>
