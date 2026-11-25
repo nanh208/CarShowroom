@@ -13,7 +13,6 @@
       </router-view>
     </main>
     <AppFooter />
-    <CompareBar />
     <TabBar />
     <MobileNav />
     <MiniCart />
@@ -28,7 +27,6 @@ import SiteBackground from './components/SiteBackground.vue'
 import { loadAppearance } from './stores/theme'
 loadAppearance()
 import AppFooter from './components/AppFooter.vue'
-import CompareBar from './components/CompareBar.vue'
 import Toasts from './components/Toasts.vue'
 import RoadProgress from './components/RoadProgress.vue'
 import TabBar from './components/TabBar.vue'

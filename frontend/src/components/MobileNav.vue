@@ -18,7 +18,6 @@
           <div class="mn-user"><span class="av">{{ (auth.user.fullName || '?').split(' ').pop()[0] }}</span><div><b>{{ auth.user.fullName }}</b><small>{{ auth.user.email }}</small></div></div>
           <router-link to="/account">{{ $t('Tài khoản của tôi') }}</router-link>
           <router-link to="/wishlist">{{ $t('Yêu thích') }} ({{ prefs.wish.length }})</router-link>
-          <router-link to="/compare">{{ $t('So sánh') }} ({{ prefs.compare.length }})</router-link>
           <router-link v-if="auth.isStaff" to="/admin">{{ $t('Trang quản trị') }}</router-link>
           <button class="mn-out" @click="logout">{{ $t('Đăng xuất') }}</button>
         </template>
