@@ -1,12 +1,10 @@
 package com.ares.shop.config;
-
 import com.ares.shop.service.OrderCodes;
 import org.junit.jupiter.api.Test;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
-
 class OrderCodesTest {
     @Test void concurrentOrdersKeepBankCompatibleFormatAndUniqueCodes()throws Exception {
         Set<String> codes=ConcurrentHashMap.newKeySet();
