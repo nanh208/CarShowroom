@@ -1,5 +1,4 @@
 package com.ares.shop.payment;
-
 import com.ares.shop.model.CustomerOrder;
 import com.ares.shop.service.VnPayService;
 import com.ares.shop.service.payment.PaymentProps;
@@ -9,7 +8,6 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
-
 class VnPayChannelTest {
     final PaymentProps props = new PaymentProps();
     VnPayChannelTest() {

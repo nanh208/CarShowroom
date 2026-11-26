@@ -1,5 +1,4 @@
 package com.ares.shop.service;
-
 import com.ares.shop.repo.EmailLogRepo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,15 +11,12 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionSynchronizationUtils;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-
 class MailDeliveryTest {
     private final JavaMailSender sender = mock(JavaMailSender.class);
     private MailService mail;
-
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
@@ -34,7 +30,6 @@ class MailDeliveryTest {
         mail.from = "shop@example.test";
         mail.host = "smtp.example.test";
     }
-
     @Test
     void waitsForTheOrderTransactionToCommitBeforeDelivering() {
         TransactionSynchronizationManager.initSynchronization();
@@ -52,7 +47,6 @@ class MailDeliveryTest {
             TransactionSynchronizationManager.clear();
         }
     }
-
     @Test
     void preservesMessageAndReportsDeliveryFailure() {
         doThrow(new MailSendException("unavailable")).when(sender).send(any(SimpleMailMessage.class));
@@ -61,7 +55,6 @@ class MailDeliveryTest {
         assertEquals("Nội dung", entry.body);
         assertNull(entry.sentAt);
     }
-
     @Test
     void blankHostOrDisabledReminderLeavesMailInOutbox() {
         assertEquals("OUTBOX", mail.send("buyer@example.test", "Giỏ hàng", "CART_REMINDER", "").deliveryStatus);
@@ -69,7 +62,6 @@ class MailDeliveryTest {
         assertEquals("OUTBOX", mail.send("buyer@example.test", "Hóa đơn", "INVOICE", "").deliveryStatus);
         verifyNoInteractions(sender);
     }
-
     @Test
     void sendsOrderConfirmationPaymentAndProgressEmails() {
         var o = new com.ares.shop.model.CustomerOrder();
@@ -82,15 +74,12 @@ class MailDeliveryTest {
         o.paymentMethod = com.ares.shop.model.Enums.PaymentMethod.ZALOPAY;
         o.paymentStatus = com.ares.shop.model.Enums.PaymentStatus.PAID;
         o.shippingAddress = "Hai Phong";
-
         var inv = mail.invoice(o);
         assertEquals("SENT", inv.deliveryStatus);
         assertEquals("INVOICE", inv.kind);
-
         var pay = mail.paymentConfirmed(o, "ZALOPAY", "ZP-999");
         assertEquals("SENT", pay.deliveryStatus);
         assertEquals("PAYMENT_CONFIRMED", pay.kind);
-
         var prog = mail.orderProgress(o, "SHIPPING");
         assertEquals("SENT", prog.deliveryStatus);
         assertEquals("ORDER_STATUS", prog.kind);
