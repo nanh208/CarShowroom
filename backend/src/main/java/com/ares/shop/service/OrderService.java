@@ -25,7 +25,6 @@ public class OrderService {
     private final FlashSaleRepo flash; private final UserRepo users; private final PointRepo points; private final NotifyService notify; private final StockRepo stock;
     @org.springframework.beans.factory.annotation.Autowired private BundleRepo bundles;
     @org.springframework.beans.factory.annotation.Autowired private MailService mail;
-    @org.springframework.beans.factory.annotation.Autowired private AbandonedCartRepo carts;
     @org.springframework.beans.factory.annotation.Autowired private GiftCardRepo giftCards;
     @org.springframework.beans.factory.annotation.Autowired private ReferralRepo referrals;
     public static final long REFERRAL_DISCOUNT = 50_000; public static final int REFERRAL_REWARD = 100;
@@ -219,7 +218,6 @@ public class OrderService {
             case INSTALLMENT -> "Trả góp 0% " + o.installmentMonths + " tháng qua thẻ tín dụng.";
         };
         try { mail.invoice(saved); } catch (Exception ignored) {}
-        if (u != null) carts.findByUserId(u.id).ifPresent(carts::delete); else if (o.email != null) carts.findByEmailIgnoreCase(o.email).ifPresent(carts::delete);
         if (u != null) notify.send(u, "ORDER", "Đặt hàng thành công", "Đơn " + saved.code + " đã được ghi nhận. " + how, "/orders/" + saved.code);
         return saved;
     }

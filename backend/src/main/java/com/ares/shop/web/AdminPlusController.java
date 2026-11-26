@@ -11,19 +11,19 @@ import java.time.*;
 import java.util.*;
 import java.util.stream.*;
 
-/** v11 — quản trị: thống kê mã giảm, giỏ bỏ quên, phân khúc khách, bố cục trang chủ, nhập hàng, hoàn tiền một phần, ghi chú nội bộ, báo cáo… */
+/** v11 — quản trị: thống kê mã giảm, phân khúc khách, bố cục trang chủ, nhập hàng, hoàn tiền một phần, ghi chú nội bộ, báo cáo… */
 @RestController @RequestMapping("/api/admin")
 public class AdminPlusController {
     private final OrderRepo orders; private final ProductRepo products; private final UserRepo users; private final PromotionRepo promos;
-    private final AbandonedCartRepo abandoned; private final SettingRepo settings; private final PurchaseOrderRepo pos; private final OrderNoteRepo notes;
+    private final SettingRepo settings; private final PurchaseOrderRepo pos; private final OrderNoteRepo notes;
     private final EmailLogRepo emails; private final MailService mail; private final OrderService orderService; private final NotifyService notify;
     private final BundleRepo bundles; private final GiftCardRepo giftCards; private final CategoryRepo categories; private final StockMovementSink sink;
     private final ObjectMapper json = new ObjectMapper();
 
-    public AdminPlusController(OrderRepo orders, ProductRepo products, UserRepo users, PromotionRepo promos, AbandonedCartRepo abandoned, SettingRepo settings,
+    public AdminPlusController(OrderRepo orders, ProductRepo products, UserRepo users, PromotionRepo promos, SettingRepo settings,
                                PurchaseOrderRepo pos, OrderNoteRepo notes, EmailLogRepo emails, MailService mail, OrderService orderService, NotifyService notify,
                                BundleRepo bundles, GiftCardRepo giftCards, CategoryRepo categories) {
-        this.orders = orders; this.products = products; this.users = users; this.promos = promos; this.abandoned = abandoned; this.settings = settings;
+        this.orders = orders; this.products = products; this.users = users; this.promos = promos; this.settings = settings;
         this.pos = pos; this.notes = notes; this.emails = emails; this.mail = mail; this.orderService = orderService; this.notify = notify;
         this.bundles = bundles; this.giftCards = giftCards; this.categories = categories; this.sink = orderService::log;
     }
@@ -46,22 +46,6 @@ public class AdminPlusController {
             return m;
         }).sorted(Comparator.comparing((Map<String, Object> m) -> (Integer) m.get("orders")).reversed()).toList();
     }
-
-    // ===== Giỏ hàng bị bỏ quên =====
-    @GetMapping("/abandoned-carts")
-    public List<AbandonedCart> abandonedCarts(@RequestParam(defaultValue = "30") int minutes) {
-        var cut = LocalDateTime.now().minusMinutes(minutes);
-        return abandoned.findAllByOrderByLastSeenDesc().stream().filter(c -> c.lastSeen.isBefore(cut)).toList();
-    }
-    @PostMapping("/abandoned-carts/{id}/remind")
-    public Map<String, Object> remind(@PathVariable Long id) {
-        AbandonedCart c = abandoned.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy giỏ"));
-        var e = mail.send(c.email, "Bạn còn quên vài món trong giỏ ARES Toys 🏁", "CART_REMINDER",
-                "Chào " + Optional.ofNullable(c.name).orElse("bạn") + ",\nGiỏ hàng trị giá " + MailService.vnd(c.subtotal) + " vẫn đang chờ bạn. Hoàn tất đơn trong 24h với mã COMEBACK5 (giảm 5%).\nTiếp tục: /cart");
-        if (c.userId != null) users.findById(c.userId).ifPresent(u -> notify.send(u, "SYSTEM", "Giỏ hàng đang chờ bạn", "Hoàn tất đơn ngay để giữ hàng.", "/cart"));
-        return Map.of("sentTo", e == null ? "" : e.toAddr);
-    }
-
     // ===== Phân khúc khách hàng (RFM rút gọn) =====
     @GetMapping("/segments")
     public Map<String, Object> segments() {

@@ -52,7 +52,6 @@ const routes = [
       { path: 'audit', component: () => import('./views/admin/AdminAudit.vue'), meta: { adminOnly: true } },
       { path: 'purchasing', component: () => import('./views/admin/AdminPurchasing.vue') },
       { path: 'segments', component: () => import('./views/admin/AdminSegments.vue') },
-      { path: 'carts', component: () => import('./views/admin/AdminCarts.vue') },
       { path: 'bundles', component: () => import('./views/admin/AdminBundles.vue') },
       { path: 'home-layout', component: () => import('./views/admin/AdminHomeLayout.vue') },
       { path: 'analytics', component: () => import('./views/admin/AdminAnalytics.vue') },

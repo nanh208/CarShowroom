@@ -16,15 +16,15 @@ import java.util.*;
 public class ShopPlusController {
     private final OrderRepo orders; private final ProductRepo products; private final UserRepo users; private final OrderService orderService;
     private final GiftCardRepo giftCards; private final ReferralRepo referrals; private final BundleRepo bundles; private final SavedCartRepo saved;
-    private final AbandonedCartRepo abandoned; private final ReviewRepo reviews; private final ReviewVoteRepo votes; private final StockNotifyRepo notifyMe;
+    private final ReviewRepo reviews; private final ReviewVoteRepo votes; private final StockNotifyRepo notifyMe;
     private final MailService mail; private final SettingRepo settings; private final PromotionRepo promos; private final EmailLogRepo emails;
     private final ObjectMapper json = new ObjectMapper();
 
     public ShopPlusController(OrderRepo orders, ProductRepo products, UserRepo users, OrderService orderService, GiftCardRepo giftCards, ReferralRepo referrals,
-                              BundleRepo bundles, SavedCartRepo saved, AbandonedCartRepo abandoned, ReviewRepo reviews, ReviewVoteRepo votes,
+                              BundleRepo bundles, SavedCartRepo saved, ReviewRepo reviews, ReviewVoteRepo votes,
                               StockNotifyRepo notifyMe, MailService mail, SettingRepo settings, PromotionRepo promos, EmailLogRepo emails) {
         this.orders = orders; this.products = products; this.users = users; this.orderService = orderService; this.giftCards = giftCards;
-        this.referrals = referrals; this.bundles = bundles; this.saved = saved; this.abandoned = abandoned; this.reviews = reviews; this.votes = votes;
+        this.referrals = referrals; this.bundles = bundles; this.saved = saved; this.reviews = reviews; this.votes = votes;
         this.notifyMe = notifyMe; this.mail = mail; this.settings = settings; this.promos = promos; this.emails = emails;
     }
 
@@ -215,22 +215,6 @@ public class ShopPlusController {
     }
     @DeleteMapping("/api/account/saved-carts/{id}")
     public void delCart(@PathVariable Long id) { saved.findById(id).filter(c -> c.userId.equals(Current.user().id)).ifPresent(saved::delete); }
-
-    // ===== Đồng bộ giỏ (để admin thấy giỏ bị bỏ quên) =====
-    public record CartSync(Object items, long subtotal, String email) {}
-    @PutMapping("/api/public/cart-sync")
-    public Map<String, Object> cartSync(@RequestBody CartSync r) throws Exception {
-        User me = Current.userOrNull();
-        if (me == null && (r.email() == null || r.email().isBlank())) return Map.of("ok", false);
-        AbandonedCart c = (me != null ? abandoned.findByUserId(me.id) : abandoned.findByEmailIgnoreCase(r.email())).orElseGet(AbandonedCart::new);
-        String items = json.writeValueAsString(r.items());
-        if (r.subtotal() <= 0 || "[]".equals(items)) { if (c.id != null) abandoned.delete(c); return Map.of("ok", true); }
-        if (items.length() > 8000) return Map.of("ok", false);
-        c.userId = me == null ? null : me.id; c.email = me == null ? r.email() : me.email; c.name = me == null ? null : me.fullName;
-        c.itemsJson = items; c.subtotal = r.subtotal(); c.lastSeen = LocalDateTime.now(); abandoned.save(c);
-        return Map.of("ok", true);
-    }
-
     // ===== Đánh giá hữu ích =====
     @PostMapping("/api/reviews/{id}/helpful") @Transactional
     public Map<String, Object> helpful(@PathVariable Long id) {
