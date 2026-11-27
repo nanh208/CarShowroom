@@ -1,15 +1,22 @@
 <template>
-  <div class="auth-bg">
+<div v-if="theme === 'v1'" class="journal-auth"><AppHeader/><div class="journal-auth-layout"><aside class="journal-auth-story"><img src="/images/catalog-v1/auth-garage.jpg" data-media-key="shared:auth" alt="Porsche GT3 RS và xe RC trong studio ARES"/><HolidayCardFrame variant="hero"/><router-link to="/" :class="['journal-auth-wordmark', { 'v1-brand-crest': effectiveHoliday !== 'kitty' }]"><template v-if="effectiveHoliday === 'kitty'">ARES <span>/ TOYS</span><i/></template><template v-else><img class="v1-brand-mark auth-mark" src="/images/logo-mark.png" alt="Ares Toys" /><span class="v1-brand-name on-dark"><b>Ares</b> <em>Toys</em></span></template></router-link><h1>Trở lại với đam mê<br/>của bạn.</h1></aside><section class="journal-auth-panel"><slot/><router-link class="journal-auth-back" to="/">← Về trang chủ</router-link></section></div></div>
+  <div v-else class="auth-bg">
     <router-link to="/" class="brand">
       <img loading="lazy" decoding="async" src="/images/logo.png" alt="ARES Toys" @error="e => e.target.style.display = 'none'" />
       <span>ARES <b>TOYS</b></span>
     </router-link>
     <div class="auth-card">
+      <HolidayCardFrame variant="banner" />
       <slot />
     </div>
     <router-link to="/" class="back">← Về trang chủ</router-link>
   </div>
 </template>
+<script setup>
+import AppHeader from './AppHeader.vue'
+import HolidayCardFrame from './HolidayCardFrame.vue'
+import { theme, effectiveHoliday } from '../stores/theme'
+</script>
 
 <style scoped>
 /* Giữ nguyên phong cách trang đăng nhập chuẩn của ARES Toys */
@@ -48,6 +55,8 @@
 }
 
 .auth-card {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   max-width: 440px;
   background: var(--card, #ffffff);

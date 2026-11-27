@@ -1,13 +1,19 @@
 <template>
   <div class="home">
     <!-- GIAO DIỆN 1.0 (Collector Studio / Automotive Design Journal) -->
-    <HomeV1
+    <HomeV1Journal
       v-if="theme !== 'v2'"
       :products="all"
       :flash="flash"
+      :flash-schedule="flashSchedule"
+      :catalog-loading="loading"
+      :catalog-error="catalogError"
+      @retry-catalog="loadProducts"
       :auctions="auctions"
       :reviews="reviews"
       :bundles="bundles"
+      :layout="layout"
+      :total-products="totalProducts"
     />
 
     <!-- GIAO DIỆN 2.0 (Racing Poster) - GIỮ NGUYÊN HOÀN TOÀN -->
@@ -15,7 +21,11 @@
       <HeroV2 v-if="show('hero')" :products="all" />
 
       <div class="container">
-        <Skeleton v-if="loading" :count="6" :cols="3" />
+        <div v-if="catalogError" class="home-load-error" role="status">
+          <span>Chưa tải được danh mục sản phẩm.</span>
+          <button class="btn btn-outline" @click="loadProducts">Thử lại</button>
+        </div>
+        <Skeleton v-else-if="loading" :count="6" :cols="3" />
         <div v-else class="hsections">
           <section v-if="flash.length && show('flash')" v-reveal class="block" :style="ord('flash')">
             <div class="bh"><h2>⚡ Flash sale <span class="cd">kết thúc sau <Countdown :to="flashEnd" /></span><span class="livedot" title="Cập nhật trực tiếp">LIVE</span></h2><router-link to="/promotions">Xem tất cả →</router-link></div>
@@ -45,7 +55,7 @@
             <div class="grid grid-3">
               <router-link v-for="(a, i) in auctions" :key="a.id" v-reveal :to="`/auctions/${a.id}`" class="tile">
                 <img :src="a.images?.[0]" :alt="a.title" loading="lazy" />
-                <span :class="['live', a.status]">{{ a.status === 'LIVE' ? '● Đang đấu giá' : 'Sắp mở' }}</span>
+                <span :class="['live', a.status]">{{ a.status === 'LIVE' ? '● Đang đấu giá' : a.status === 'SCHEDULED' ? 'Sắp mở' : 'Đã kết thúc' }}</span>
                 <div class="cap"><span>{{ a.title }}</span><small>{{ vnd(a.currentPrice) }} · <Countdown :to="a.status === 'LIVE' ? a.endTime : a.startTime" /></small></div>
               </router-link>
             </div>
@@ -79,70 +89,68 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import api from '../api'
 import Countdown from '../components/Countdown.vue'
-import CountUp from '../components/CountUp.vue'
 import Skeleton from '../components/Skeleton.vue'
 import ProductCard from '../components/ProductCard.vue'
 import HeroV2 from '../components/HeroV2.vue'
-import HomeV1 from '../components/HomeV1.vue'
+import HomeV1Journal from '../components/HomeV1Journal.vue'
+import { homeSections } from '../home-sections'
 import BundleCard from '../components/BundleCard.vue'
 import { theme } from '../stores/theme'
-import { vnd, d, catalog, loadCatalog } from '../format'
+import { vnd, d, loadCatalog } from '../format'
 import { usePrefs } from '../stores/prefs'
 
 const prefs = usePrefs()
 const layout = ref([]), bundles = ref([])
 const show = k => { const x = layout.value.find(l => l.key === k); return !x || x.visible !== false }
 const ord = k => ({ order: Math.max(0, layout.value.findIndex(l => l.key === k)) })
-const all = ref([]), loading = ref(true), auctions = ref([]), reviews = ref([]), banners = ref([]), flash = ref([]), totalProducts = ref(0)
-const hero = computed(() => banners.value.filter(b => b.position === 'HERO'))
-const promo = computed(() => banners.value.find(b => b.position === 'PROMO'))
-const cur = ref(0), pause = ref(false); let t
-const I = {
-  APPAREL: '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>',
-  MODEL: '<path d="M3 15h18l-1.5-4.5A2 2 0 0 0 17.6 9H9l-3 3H4a1 1 0 0 0-1 1z"/><circle cx="7.5" cy="16" r="2"/><circle cx="16.5" cy="16" r="2"/>',
-  RC: '<path d="M4 15h16l-2-5H7z"/><circle cx="7" cy="16" r="2.4"/><circle cx="17" cy="16" r="2.4"/><path d="M15 10V4m0 0 3 1"/>',
-  DISPLAY: '<rect x="3" y="4" width="18" height="15" rx="2"/><path d="M6 14h12l-1-3H8z"/><path d="M3 19h18"/>',
-  KIT: '<rect x="4" y="9" width="16" height="10" rx="1"/><rect x="6" y="6" width="4" height="3"/><rect x="14" y="6" width="4" height="3"/>',
-  BATTERY: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M11 9l-2 3h4l-2 3"/>',
-  REMOTE: '<path d="M8 21v-6l-3-3V6a2 2 0 0 1 2-2h6l5 5v3l-4 3v6z"/><circle cx="12" cy="9" r="1.6"/>',
-  WHEEL: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5m0 8v5M3 12h5m8 0h5"/>',
-  PART: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/>' }
-const icon = c => I[c] || I.PART
-const pick = (types, n = 3, skip = []) => all.value.filter(p => types.includes(p.type) && !skip.includes(p.id)).slice(0, n)
-const sections = computed(() => {
-  const best = all.value.filter(p => p.grp === 'TOY').slice(0, 3)
-  const used = best.map(p => p.id)
-  return [
-    { title: 'Bán chạy', to: { path: '/products', query: { sort: 'bestseller' } }, items: best },
-    { title: 'Quần áo & Trang phục đua xe ARES', to: { path: '/products', query: { type: 'APPAREL' } }, items: all.value.filter(p => p.type === 'APPAREL').slice(0, 4) },
-    { title: 'Xe RC nổi bật', to: { path: '/products', query: { type: 'RC' } }, items: pick(['RC'], 3, used) },
-    { title: 'Xe Model & Trưng Bày', to: { path: '/products', query: { type: 'MODEL,DISPLAY' } }, items: pick(['DISPLAY', 'MODEL'], 3, used) },
-    { title: 'Lắp ráp LEGO & Tamiya', to: { path: '/products', query: { type: 'KIT' } }, items: pick(['KIT'], 3, used) },
-    { title: 'Phụ kiện RC', to: { path: '/products', query: { grp: 'ACCESSORY' } }, items: all.value.filter(p => p.grp === 'ACCESSORY').slice(0, 3) }
-  ].filter(s => s.items.length)
-})
+const all = ref([]), loading = ref(true), auctions = ref([]), reviews = ref([]), flash = ref([]), totalProducts = ref(0)
+const sections = computed(() => homeSections(all.value))
 const flashEnd = computed(() => flash.value.filter(x => x.live).map(x => x.flash.endTime).sort()[0])
 const imgOf = id => all.value.find(p => p.id === id)?.images?.[0] || '/images/toys/hw-r34-0.jpg'
-onMounted(async () => {
-  loadCatalog()
-  t = setInterval(() => { if (!pause.value && hero.value.length) cur.value = (cur.value + 1) % hero.value.length }, 5500)
-  api.get('/banners').then(r => { banners.value = r.data })
-  api.get('/public/home-layout').then(r => { layout.value = r.data }).catch(() => {})
-  api.get('/public/bundles').then(r => { bundles.value = r.data }).catch(() => {})
-  // tồn kho flash sale cập nhật trực tiếp
-  ft = setInterval(async () => { if (document.hidden || !flash.value.length) return
-    const { data } = await api.get('/flash-sales'); const m = Object.fromEntries(data.map(x => [x.flash.id, x]))
-    flash.value = flash.value.map(x => m[x.flash.id] ? { ...x, flash: m[x.flash.id].flash, live: m[x.flash.id].live } : x).filter(x => x.live !== false) }, 15000)
-  const [list, fl] = await Promise.all([api.get('/products', { params: { size: 60, sort: 'bestseller' } }), api.get('/flash-sales')])
-  all.value = list.data.content; totalProducts.value = list.data.totalElements; flash.value = fl.data.filter(x => x.live).slice(0, 4); loading.value = false
-  api.get('/auctions').then(r => {
-    const active = r.data.filter(a => a.status === 'LIVE' || a.status === 'SCHEDULED')
-    auctions.value = (active.length ? active : r.data).slice(0, 3)
-  })
-  api.get('/products/reviews/latest', { params: { limit: 3 } }).then(r => { reviews.value = r.data })
+const catalogError = ref(false)
+const flashSchedule = ref([])
+let flashTimer
+
+async function loadProducts() {
+  loading.value = true
+  catalogError.value = false
+  try {
+    const { data } = await api.get('/products', { params: { size: 60, sort: 'bestseller' } })
+    all.value = data.content
+    totalProducts.value = data.totalElements
+  } catch {
+    catalogError.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+async function loadFlash() {
+  if (document.hidden) return
+  try {
+    const { data } = await api.get('/flash-sales')
+    flashSchedule.value = data
+    flash.value = data.filter(entry => entry.live).slice(0, 4)
+  } catch {
+    // Keep the most recent schedule while a refresh is unavailable.
+  }
+}
+
+onMounted(() => {
+  Promise.resolve(loadCatalog()).catch(() => {})
+  loadProducts()
+  loadFlash()
+  api.get('/public/home-layout').then(({ data }) => { layout.value = data }).catch(() => {})
+  api.get('/public/bundles').then(({ data }) => { bundles.value = data }).catch(() => {})
+  api.get('/auctions').then(({ data }) => {
+    const active = data.filter(a => a.status === 'LIVE' || a.status === 'SCHEDULED')
+    auctions.value = (active.length ? active : data).slice(0, 3)
+  }).catch(() => {})
+  api.get('/products/reviews/latest', { params: { limit: 3 } })
+    .then(({ data }) => { reviews.value = data }).catch(() => {})
+  flashTimer = setInterval(loadFlash, 15000)
 })
-let ft
-onUnmounted(() => { clearInterval(t); clearInterval(ft) })
+onUnmounted(() => clearInterval(flashTimer))
 </script>
 
 <style scoped>

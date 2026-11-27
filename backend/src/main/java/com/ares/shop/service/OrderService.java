@@ -525,7 +525,7 @@ public class OrderService {
 
         if (o.total == 0) { o.paymentStatus = Enums.PaymentStatus.PAID; o.paidAt = LocalDateTime.now(); }
 
-        o.code = "TS" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyMMddHHmmss")) + (int) (Math.random() * 90 + 10);
+        o.code = OrderCodes.next("TS", code -> orders.findByCode(code).isPresent());
 
         o.timeline.put("PENDING", LocalDateTime.now());
 
@@ -542,7 +542,7 @@ public class OrderService {
 
             case BANK_QR -> "Vui lòng chuyển khoản theo mã QR để hoàn tất.";
 
-            case MOMO, VNPAY -> "Vui lòng hoàn tất thanh toán qua cổng " + o.paymentMethod.name() + ".";
+            case MOMO, VNPAY, ZALOPAY, ONEPAY -> "Vui lòng hoàn tất thanh toán qua cổng " + o.paymentMethod.name() + ".";
 
             case INSTALLMENT -> "Trả góp 0% " + o.installmentMonths + " tháng qua thẻ tín dụng.";
 
@@ -758,7 +758,7 @@ public class OrderService {
 
         o.subtotal = amount; o.total = amount; o.paymentMethod = Enums.PaymentMethod.BANK_QR;
 
-        o.code = "AU" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyMMddHHmmss")) + (int) (Math.random() * 90 + 10);
+        o.code = OrderCodes.next("AU", code -> orders.findByCode(code).isPresent());
 
         o.timeline.put("PENDING", LocalDateTime.now());
 
@@ -825,4 +825,5 @@ public class OrderService {
     private static boolean isBlank(String s) { return s == null || s.isBlank(); }
 
 }
+
 

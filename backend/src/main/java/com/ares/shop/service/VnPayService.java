@@ -49,6 +49,20 @@ public class VnPayService {
 
     /** Tạo URL thanh toán VNPay chuẩn 2.1.0. */
     public String createPaymentUrl(CustomerOrder order, long amount, String ipAddress, String returnUrl) {
+        return createPaymentUrl(order, amount, ipAddress, returnUrl, "");
+    }
+
+    public static boolean supportsBankCode(String bankCode) {
+        return bankCode == null || Set.of("", "VNBANK", "INTCARD", "VNPAYQR").contains(bankCode);
+    }
+
+    public String createPaymentUrlForChannel(CustomerOrder order, long amount, String ipAddress, String bankCode) {
+        return createPaymentUrl(order, amount, ipAddress, props.backendBase() + "/api/payment/vnpay/return", bankCode);
+    }
+
+    public String createPaymentUrl(CustomerOrder order, long amount, String ipAddress, String returnUrl, String bankCode) {
+        if (!supportsBankCode(bankCode)) throw new IllegalArgumentException("Phương thức VNPAY không hợp lệ");
+        if (amount <= 0 || amount > Long.MAX_VALUE / 100L) throw new IllegalArgumentException("Số tiền không hợp lệ");
         if (!ready()) throw new IllegalStateException("VNPay chưa được cấu hình");
         ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         Map<String, String> p = new HashMap<>();
@@ -57,6 +71,7 @@ public class VnPayService {
         p.put("vnp_TmnCode", props.vnpayTmnCode.trim());
         p.put("vnp_Amount", String.valueOf(amount * 100L));
         p.put("vnp_CurrCode", "VND");
+        if (bankCode != null && !bankCode.isEmpty()) p.put("vnp_BankCode", bankCode);
         p.put("vnp_TxnRef", order.code);
         p.put("vnp_OrderInfo", "Thanh toan don hang " + order.code);
         p.put("vnp_OrderType", "other");

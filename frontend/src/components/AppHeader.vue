@@ -1,26 +1,38 @@
 <template>
   <!-- GIAO DIỆN 1.0 (Automotive Design Journal / Collector Studio) -->
   <header v-if="theme !== 'v2'" :class="['v1-hdr', { scrolled }]" @mouseleave="mega = ''">
+    <HolidayArtwork v-if="effectiveHoliday !== 'kitty'" placement="header" />
     <div class="v1-hdr-wrap">
       <!-- Mobile burger -->
       <button class="v1-burger" type="button" aria-label="Mở menu" :aria-expanded="navOpen" @click="navOpen = true">
         <i /><i /><i />
       </button>
 
-      <!-- Logo Left: small beautiful black 'ARES / TOYS' wordmark -->
-      <router-link to="/" class="v1-wordmark" @mouseenter="mega = ''">
-        <span class="v1-wm-bold">ARES</span>
-        <span class="v1-wm-slash">/</span>
-        <span class="v1-wm-light">TOYS</span>
+      <!-- Logo Left: Spartan helmet crest + Ares Toys (except Kitty which keeps its custom bow wordmark) -->
+      <router-link to="/" :class="['v1-wordmark', { 'v1-brand-crest': effectiveHoliday !== 'kitty' }]" @mouseenter="mega = ''">
+        <template v-if="effectiveHoliday === 'kitty'">
+          <span v-if="showKittyLogoBow" class="v1-hemblem" aria-hidden="true">
+            <img class="kitty-logo-bow" src="/images/holidays/kitty-bow.svg" alt="" />
+          </span>
+          <span class="v1-wm-bold">ARES</span>
+          <span class="v1-wm-slash">/</span>
+          <span class="v1-wm-light">TOYS</span>
+        </template>
+        <template v-else>
+          <img class="v1-brand-mark" src="/images/logo-mark.png" alt="Ares Toys" />
+          <span class="v1-brand-name"><b>Ares</b> <em>Toys</em></span>
+        </template>
       </router-link>
 
       <!-- Centered Menu: 'Xe RC', 'Mô hình', 'Phụ kiện', 'Bộ sưu tập' -->
       <nav class="v1-nav">
-        <router-link :to="{ path: '/products', query: { type: 'RC' } }" :class="{ on: isRC }">Xe RC</router-link>
-        <router-link :to="{ path: '/products', query: { type: 'MODEL,DISPLAY' } }" :class="{ on: isModel }">Mô hình</router-link>
+        <router-link to="/" exact-active-class="on">Trang chủ</router-link>
+        <router-link to="/products" :class="{ on: isCars }">Danh mục xe</router-link>
         <router-link :to="{ path: '/products', query: { grp: 'ACCESSORY' } }" :class="{ on: isAcc }">Phụ kiện</router-link>
         <router-link to="/collections" active-class="on">Bộ sưu tập</router-link>
         <router-link to="/auctions" active-class="on">Đấu giá</router-link>
+        <router-link to="/promotions" active-class="on">Ưu đãi</router-link>
+        <router-link to="/support" active-class="on">Hỗ trợ</router-link>
       </nav>
 
       <!-- Right Tools: visible medium search field, wishlist icon, cart 'Giỏ (0)', user -->
@@ -33,7 +45,7 @@
           <input
             ref="sInput"
             v-model="q"
-            placeholder="Tìm mẫu xe, thương hiệu..."
+            placeholder="Tìm mẫu xe, thương hiệu... (Ctrl+K)"
             aria-label="Tìm kiếm"
             @input="suggest"
             @focus="sOpen = true"
@@ -43,6 +55,20 @@
             @keydown.up.prevent="move(-1)"
             @keydown.esc="sOpen = false"
           />
+          <div v-if="sOpen && !q.trim()" class="v1-sugg histpop">
+            <div v-if="searchHist.length" class="hist-sec">
+              <div class="hist-h"><span>Tìm kiếm gần đây</span><button type="button" @mousedown.prevent="clearHist">Xoá</button></div>
+              <div class="hist-tags">
+                <span v-for="h in searchHist" :key="h" class="htag"><button type="button" @mousedown.prevent="pickTerm(h)">{{ h }}</button><i @mousedown.prevent="removeHist(h)">×</i></span>
+              </div>
+            </div>
+            <div class="hist-sec">
+              <div class="hist-h"><span>Gợi ý sưu tầm</span></div>
+              <div class="hist-tags">
+                <button v-for="t in QUICK_TAGS" :key="t" type="button" class="qtag" @mousedown.prevent="pickTerm(t)">{{ t }}</button>
+              </div>
+            </div>
+          </div>
           <div v-if="sOpen && q.trim() && (sugg.length || searched)" class="v1-sugg">
             <router-link v-for="(x, i) in sugg" :key="x.id" :to="`/products/${x.id}`" class="v1-si" @mousedown.prevent="go(x)">
               <img loading="lazy" decoding="async" :src="x.image" alt="" />
@@ -61,6 +87,11 @@
           <span v-if="prefs.wish.length" class="v1-cnt">{{ prefs.wish.length }}</span>
         </router-link>
 
+        <router-link to="/compare" class="v1-ib" title="So sánh xe"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h15l-4-4M20 16H5l4 4M20 8v4M4 16v-4"/></svg></router-link>
+        <div v-if="auth.loggedIn" class="bellwrap">
+          <button class="v1-ib" title="Thông báo" :aria-expanded="bell" @click="toggleBell"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span v-if="unread" class="v1-cnt">{{ unread }}</span></button>
+          <div v-if="bell" class="panel"><div class="ph"><b>Thông báo</b><button v-if="notes.length" class="lnk" @click="readAll">Đánh dấu đã đọc</button></div><div v-if="!notes.length" class="none">Chưa có thông báo nào.</div><router-link v-for="n in notes" :key="n.id" :to="n.link || '/account'" :class="['ni', { unread: !n.read }]" @click="bell = false"><b>{{ n.title }}</b><p>{{ n.body }}</p><small>{{ dt(n.createdAt) }}</small></router-link><router-link to="/notifications" class="all" @click="bell = false">Xem tất cả thông báo →</router-link></div>
+        </div>
         <span class="v1-tool-sep" />
 
         <!-- Cart 'Giỏ (0)' -->
@@ -90,12 +121,15 @@
               </div>
             </div>
             <router-link to="/account">Tài khoản của tôi</router-link>
+            <router-link to="/garage">Garage sưu tầm</router-link>
+            <router-link to="/shelf-studio">Thiết kế Kệ Ảo</router-link>
             <router-link to="/compare">So sánh xe ({{ prefs.compare.length }})</router-link>
             <router-link v-if="auth.isStaff" to="/admin">Trang quản trị</router-link>
             <button @click="logout">Đăng xuất</button>
           </div>
         </div>
 
+        <DisplayPopover />
         <!-- Version switcher button (2.0 / 1.0) -->
         <ThemeSwitch class="v1-tsw" />
       </div>
@@ -121,7 +155,21 @@
         <div class="tools" @mouseenter="mega = ''">
           <div class="search" :class="{ open: sOpen }">
             <button class="ib" title="Tìm kiếm" @click="openSearch"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-            <input ref="sInput" v-model="q" placeholder="Tìm xe đồ chơi, hãng… (phím /)" aria-label="Tìm kiếm" @input="suggest" @blur="close" @keydown.enter.prevent="search" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.esc="sOpen = false" />
+            <input ref="sInput" v-model="q" placeholder="Tìm xe, hãng… (Ctrl+K)" aria-label="Tìm kiếm" @input="suggest" @focus="sOpen = true" @blur="close" @keydown.enter.prevent="search" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.esc="sOpen = false" />
+            <div v-if="sOpen && !q.trim()" class="sugg histpop">
+              <div v-if="searchHist.length" class="hist-sec">
+                <div class="hist-h"><span>Tìm kiếm gần đây</span><button type="button" @mousedown.prevent="clearHist">Xoá</button></div>
+                <div class="hist-tags">
+                  <span v-for="h in searchHist" :key="h" class="htag"><button type="button" @mousedown.prevent="pickTerm(h)">{{ h }}</button><i @mousedown.prevent="removeHist(h)">×</i></span>
+                </div>
+              </div>
+              <div class="hist-sec">
+                <div class="hist-h"><span>Gợi ý sưu tầm</span></div>
+                <div class="hist-tags">
+                  <button v-for="t in QUICK_TAGS" :key="t" type="button" class="qtag" @mousedown.prevent="pickTerm(t)">{{ t }}</button>
+                </div>
+              </div>
+            </div>
             <div v-if="sOpen && q.trim() && (sugg.length || searched)" class="sugg">
               <router-link v-for="(x, i) in sugg" :key="x.id" :to="`/products/${x.id}`" :class="['si', { hl: i === hl }]" @mousedown.prevent="go(x)">
                 <img loading="lazy" decoding="async" :src="x.image" alt="" /><div><b v-html="mark(x.name)" /><small>{{ x.brand }} · {{ vnd(x.price) }}</small></div></router-link>
@@ -166,11 +214,14 @@
                 </div>
               </div>
               <router-link to="/account">Tài khoản của tôi</router-link>
+              <router-link to="/garage">Garage sưu tầm</router-link>
+              <router-link to="/shelf-studio">Thiết kế Kệ Ảo</router-link>
               <router-link to="/compare">So sánh xe ({{ prefs.compare.length }})</router-link>
               <router-link v-if="auth.isStaff" to="/admin">Trang quản trị</router-link>
               <button @click="logout">Đăng xuất</button>
             </div>
           </div>
+          <DisplayPopover />
           <ThemeSwitch class="tsw" />
         </div>
       </nav>
@@ -191,9 +242,10 @@
 </template>
 
 <script setup>
+import HolidayArtwork from './HolidayArtwork.vue'
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { navOpen, cartOpen, isMobile } from '../stores/ui'
-import { theme } from '../stores/theme'
+import { theme, effectiveHoliday, holidayDecor, visitorEffectsPaused } from '../stores/theme'
 import { useRouter, useRoute } from 'vue-router'
 import api from '../api'
 import { useAuth } from '../stores/auth'
@@ -201,8 +253,35 @@ import { useCart } from '../stores/cart'
 import { usePrefs } from '../stores/prefs'
 import { vnd, dt } from '../format'
 import ThemeSwitch from './ThemeSwitch.vue'
+import DisplayPopover from './DisplayPopover.vue'
+
+const QUICK_TAGS = ['1:64', '1:18', 'Porsche', 'Traxxas', 'Pin LiPo', 'Hot Wheels']
+const loadHist = () => { try { return JSON.parse(localStorage.getItem('ares_search_history') || '[]') } catch { return [] } }
+const searchHist = ref(loadHist())
+const saveHist = term => {
+  const clean = (term || '').trim()
+  if (!clean) return
+  searchHist.value = [clean, ...searchHist.value.filter(x => x.toLowerCase() !== clean.toLowerCase())].slice(0, 6)
+  try { localStorage.setItem('ares_search_history', JSON.stringify(searchHist.value)) } catch {}
+}
+const removeHist = term => {
+  searchHist.value = searchHist.value.filter(x => x !== term)
+  try { localStorage.setItem('ares_search_history', JSON.stringify(searchHist.value)) } catch {}
+}
+const clearHist = () => {
+  searchHist.value = []
+  try { localStorage.removeItem('ares_search_history') } catch {}
+}
+const pickTerm = term => {
+  q.value = term
+  saveHist(term)
+  sOpen.value = false
+  router.push({ path: '/products', query: { q: term } })
+  q.value = ''
+}
 
 const auth = useAuth(), cart = useCart(), prefs = usePrefs(), router = useRouter(), route = useRoute()
+const showKittyLogoBow = computed(() => effectiveHoliday.value === 'kitty' && holidayDecor.value && !visitorEffectsPaused.value)
 const bump = ref(false)
 const openCart = () => { if (isMobile.value && route.path !== '/cart') router.push('/cart'); else if (route.path !== '/cart') cartOpen.value = true }
 watch(() => cart.fly, () => { bump.value = false; requestAnimationFrame(() => { bump.value = true; setTimeout(() => bump.value = false, 250) }) })
@@ -245,7 +324,7 @@ const mark = name => {
 const move = d => { if (sugg.value.length) hl.value = (hl.value + d + sugg.value.length) % sugg.value.length }
 const close = () => setTimeout(() => { if (!q.value.trim()) sOpen.value = false; searched.value = false }, 180)
 const go = x => { sOpen.value = false; q.value = ''; sugg.value = []; router.push(`/products/${x.id}`) }
-const search = () => { if (hl.value >= 0 && sugg.value[hl.value]) return go(sugg.value[hl.value]); sOpen.value = false; router.push({ path: '/products', query: q.value ? { q: q.value } : {} }); q.value = '' }
+const search = () => { if (hl.value >= 0 && sugg.value[hl.value]) return go(sugg.value[hl.value]); saveHist(q.value); sOpen.value = false; router.push({ path: '/products', query: q.value ? { q: q.value } : {} }); q.value = '' }
 
 const bell = ref(false), notes = ref([]), unread = ref(0)
 let poll
@@ -254,7 +333,9 @@ const toggleBell = () => { bell.value = !bell.value; if (bell.value) loadNotes()
 const readAll = async () => { await api.post('/account/notifications/read'); notes.value.forEach(n => (n.read = true)); unread.value = 0 }
 
 const hotkey = e => {
-  if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { e.preventDefault(); sOpen.value = true; nextTick(() => sInput.value?.focus()) }
+  if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))) {
+    e.preventDefault(); sOpen.value = true; nextTick(() => sInput.value?.focus())
+  }
   if (e.key === 'Escape') { mega.value = ''; bell.value = false; if (sOpen.value) { sOpen.value = false; q.value = ''; sugg.value = [] } }
 }
 const outside = e => { if (bell.value && !e.target.closest('.bellwrap')) bell.value = false }
@@ -287,72 +368,86 @@ const logout = () => { auth.logout(); router.push('/') }
   right: 0;
   z-index: 90;
   height: 74px;
-  background: #ffffff;
-  border-bottom: 1px solid #e5e5e7;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   transition: box-shadow 0.2s ease;
 }
 .v1-hdr.scrolled {
-  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
 }
 .v1-hdr-wrap {
+  position: relative;
+  z-index: 2;
   max-width: 1480px;
   height: 100%;
   margin: 0 auto;
-  padding: 0 32px;
+  padding: 0 clamp(14px, 2.2vw, 32px);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: clamp(10px, 1.5vw, 24px);
 }
 
 /* Wordmark left */
 .v1-wordmark {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   text-decoration: none;
-  color: #111111;
+  color: var(--text);
   font-size: 1.35rem;
   letter-spacing: -0.01em;
   flex-shrink: 0;
 }
+.v1-hemblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 2px;
+  flex-shrink: 0;
+}
 .v1-wm-bold {
   font-weight: 800;
-  color: #111111;
+  color: var(--text);
 }
 .v1-wm-slash {
   font-weight: 300;
-  color: #8c8c8c;
+  color: var(--muted);
   margin: 0 1px;
 }
 .v1-wm-light {
   font-weight: 400;
   letter-spacing: 0.05em;
-  color: #111111;
+  color: var(--text);
 }
 
 /* Center Nav */
 .v1-nav {
   display: flex;
   align-items: center;
-  gap: 36px;
+  justify-content: center;
+  flex: 1 1 auto;
+  gap: clamp(10px, 1.5vw, 28px);
   height: 100%;
+  min-width: 0;
 }
 .v1-nav a {
   text-decoration: none;
-  font-size: 0.95rem;
+  font-size: clamp(0.84rem, 0.92vw, 0.95rem);
   font-weight: 500;
-  color: #111111;
+  color: var(--text);
   padding: 8px 0;
   position: relative;
+  white-space: nowrap;
   transition: color 0.15s ease;
 }
 .v1-nav a:hover {
-  color: #6e1c24;
+  color: var(--primary);
 }
 .v1-nav a.on {
   font-weight: 700;
-  color: #111111;
+  color: var(--text);
 }
 .v1-nav a.on::after {
   content: '';
@@ -361,29 +456,33 @@ const logout = () => { auth.logout(); router.push('/') }
   left: 0;
   right: 0;
   height: 2px;
-  background: #111111;
+  background: var(--primary);
 }
 
 /* Right Tools */
 .v1-tools {
   display: flex;
   align-items: center;
-  gap: 18px;
+  flex-shrink: 0;
+  gap: clamp(8px, 1vw, 14px);
+  min-width: 0;
 }
 .v1-search {
   position: relative;
   display: flex;
   align-items: center;
-  background: #f7f7f8;
-  border: 1px solid #e5e5e7;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
   height: 38px;
-  width: 250px;
-  padding: 0 12px;
+  flex: 0 1 clamp(110px, 12.5vw, 210px);
+  width: auto;
+  min-width: 96px;
+  padding: 0 10px;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 .v1-search:focus-within {
-  border-color: #111111;
-  background: #ffffff;
+  border-color: var(--primary);
+  background: var(--surface);
 }
 .v1-search input {
   border: none;
@@ -391,16 +490,17 @@ const logout = () => { auth.logout(); router.push('/') }
   outline: none;
   padding-left: 8px;
   width: 100%;
+  min-width: 0;
   font-size: 0.84rem;
-  color: #111111;
+  color: var(--text);
   font-family: inherit;
 }
 .v1-search input::placeholder {
-  color: #8c8c8c;
+  color: var(--muted);
 }
 .v1-ib {
   position: relative;
-  color: #111111;
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -412,13 +512,13 @@ const logout = () => { auth.logout(); router.push('/') }
   padding: 4px;
 }
 .v1-ib:hover {
-  color: #6e1c24;
+  color: var(--primary);
 }
 .v1-cnt {
   position: absolute;
   top: -4px;
   right: -6px;
-  background: #6e1c24;
+  background: var(--primary);
   color: #ffffff;
   font-size: 0.62rem;
   font-weight: 700;
@@ -433,20 +533,20 @@ const logout = () => { auth.logout(); router.push('/') }
 .v1-tool-sep {
   width: 1px;
   height: 20px;
-  background: #e5e5e7;
+  background: var(--border);
 }
 .v1-cart {
   display: flex;
   align-items: center;
   gap: 6px;
   text-decoration: none;
-  color: #111111;
+  color: var(--text);
   font-size: 0.92rem;
   font-weight: 500;
   transition: color 0.15s ease;
 }
 .v1-cart:hover {
-  color: #6e1c24;
+  color: var(--primary);
 }
 .v1-cart.bump {
   animation: bump 0.22s ease-out;
@@ -458,9 +558,9 @@ const logout = () => { auth.logout(); router.push('/') }
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #f4f4f6;
-  border: 1px solid #e5e5e7;
-  color: #111111;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -470,7 +570,7 @@ const logout = () => { auth.logout(); router.push('/') }
   overflow: hidden;
 }
 .v1-avatar:hover {
-  border-color: #111111;
+  border-color: var(--primary);
 }
 
 .v1-sugg {
@@ -478,9 +578,9 @@ const logout = () => { auth.logout(); router.push('/') }
   top: 44px;
   right: 0;
   width: 360px;
-  background: #ffffff;
-  border: 1px solid #e5e5e7;
-  box-shadow: 0 16px 36px rgba(0,0,0,0.1);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 36px rgba(0,0,0,0.18);
   padding: 8px;
   z-index: 100;
 }
@@ -490,10 +590,10 @@ const logout = () => { auth.logout(); router.push('/') }
   align-items: center;
   padding: 8px;
   text-decoration: none;
-  color: #111111;
+  color: var(--text);
 }
 .v1-si:hover, .v1-si.hl {
-  background: #f4f4f6;
+  background: var(--bg-2);
 }
 .v1-si img {
   width: 60px;
@@ -505,11 +605,11 @@ const logout = () => { auth.logout(); router.push('/') }
   display: block;
 }
 .v1-si small {
-  color: #737373;
+  color: var(--muted);
 }
 .v1-none {
   padding: 12px;
-  color: #737373;
+  color: var(--muted);
   font-size: 0.85rem;
 }
 .v1-all {
@@ -517,8 +617,8 @@ const logout = () => { auth.logout(); router.push('/') }
   padding: 10px;
   background: none;
   border: none;
-  border-top: 1px solid #e5e5e7;
-  color: #6e1c24;
+  border-top: 1px solid var(--border);
+  color: var(--primary);
   font-weight: 600;
   cursor: pointer;
   text-align: center;
@@ -540,7 +640,7 @@ const logout = () => { auth.logout(); router.push('/') }
   display: block;
   width: 22px;
   height: 2px;
-  background: #111111;
+  background: var(--text);
 }
 
 @media (max-width: 960px) {
@@ -629,4 +729,14 @@ const logout = () => { auth.logout(); router.push('/') }
 .cartpill.bump { animation: bump .22s ease-out; }
 @keyframes bump { 50% { transform: scale(1.08); } }
 .panel .all { display: block; text-align: center; padding: 10px; font-weight: 600; font-size: .84rem; border-top: 1px solid var(--border); }
+.histpop { padding: 12px; display: flex; flex-direction: column; gap: 10px; color: var(--text); }
+.hist-h { display: flex; justify-content: space-between; align-items: center; font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+.hist-h button { border: none; background: none; color: var(--primary); cursor: pointer; font-size: .74rem; }
+.hist-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.htag { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 99px; background: var(--bg); overflow: hidden; }
+.htag button { border: none; background: none; color: var(--text); padding: 4px 8px 4px 10px; font-size: .78rem; cursor: pointer; }
+.htag i { padding: 4px 8px 4px 2px; font-style: normal; font-size: .82rem; color: var(--muted); cursor: pointer; }
+.qtag { border: 1px dashed var(--border); background: var(--bronze-soft); color: var(--text); border-radius: 99px; padding: 4px 10px; font-size: .78rem; cursor: pointer; }
+.qtag:hover { border-color: var(--primary); }
 </style>
+

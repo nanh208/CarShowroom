@@ -10,7 +10,7 @@
     </div>
 
     <!-- 2. MAIN FIRST FOLD: EDITORIAL TRIPTYCH MERCHANDISING -->
-    <section class="v1-triptych" aria-label="Editorial Showcase">
+    <section v-if="homeVisible('hero')" class="v1-triptych" aria-label="Editorial Showcase">
       <div class="v1-triptych-inner">
         <!-- LEFT PANEL: DIE-CAST CLOSEUP -->
         <router-link :to="{ path: '/products', query: { type: 'MODEL,DISPLAY' } }" class="v1-panel v1-panel-left">
@@ -24,8 +24,8 @@
         </router-link>
 
         <!-- CENTER PANEL: STUDIO DRIFT COUPE -->
-        <div class="v1-panel v1-panel-center">
-          <img :src="heroSlides[slideIdx].image" :alt="heroSlides[slideIdx].name" class="v1-panel-img v1-center-img" />
+        <div class="v1-panel v1-panel-center" @mouseenter="heroPaused = true" @mouseleave="heroPaused = false" @focusin="heroPaused = true" @focusout="heroPaused = false">
+          <img :key="slideIdx" :src="heroSlides[slideIdx].image" :alt="heroSlides[slideIdx].name" class="v1-panel-img v1-center-img" />
           
           <div class="v1-center-header">
             <h2 class="v1-center-slogan">{{ heroSlides[slideIdx].headline }}</h2>
@@ -37,14 +37,14 @@
               <span class="v1-strip-name">{{ heroSlides[slideIdx].name }}</span>
               <span class="v1-strip-sub">{{ heroSlides[slideIdx].specs }}</span>
             </div>
-            <div class="v1-strip-price">{{ vnd(heroSlides[slideIdx].price) }}</div>
+            <div v-if="heroSlides[slideIdx].price != null" class="v1-strip-price">{{ vnd(heroSlides[slideIdx].price) }}</div>
             <router-link :to="heroSlides[slideIdx].link" class="v1-strip-btn">
               Khám phá xe ↗
             </router-link>
           </div>
 
           <!-- Slider Index 01 — 03 -->
-          <div class="v1-slider-index">
+          <div class="v1-slider-index"><button class="v1-slide-dot" type="button" :aria-pressed="heroPaused" :aria-label="heroPaused ? 'Tiếp tục trình chiếu' : 'Tạm dừng trình chiếu'" @click="heroPaused = !heroPaused">{{ heroPaused ? '▶' : 'Ⅱ' }}</button>
             <button
               v-for="(s, idx) in heroSlides"
               :key="idx"
@@ -72,9 +72,9 @@
       </div>
     </section>
 
-    <!-- 3. SLIM CATEGORY NAVIGATION WITH UNDERSTATED MONOCHROME SILHOUETTES -->
+    <!-- 3. SLIM CATEGORY NAVIGATION WITH DETAILED MINIATURE VEHICLE CUTOUTS -->
     <nav class="v1-catnav" aria-label="Danh mục nổi bật">
-      <div class="v1-catnav-inner" ref="catNavInnerRef">
+      <div class="v1-catnav-inner" ref="catNavInnerRef" @scroll.passive="updateIndicator">
         <!-- Nền chọn xám pha đỏ rất nhạt cùng gạch chân đỏ rượu trượt từ mục cũ sang mục mới -->
         <div
           class="v1-cat-indicator"
@@ -85,11 +85,11 @@
           <div class="v1-cat-indicator-line" />
         </div>
 
-        <router-link
+        <button
           v-for="(cat, idx) in categories"
           :key="cat.num"
           :ref="el => setCatItemRef(el, idx)"
-          :to="cat.to"
+          type="button"
           :class="[
             'v1-cat-item',
             {
@@ -100,7 +100,7 @@
             }
           ]"
           :tabindex="0"
-          @click="onCatSelect(idx, $event)"
+          @click="onCatSelect(idx, cat, $event)"
           @focus="onCatFocus(idx)"
         >
           <span
@@ -114,7 +114,12 @@
             class="v1-cat-vehicle-box"
             :key="`veh-${idx}-${activeCatIndex === idx ? animKey : 0}`"
           >
-            <span class="v1-cat-icon" v-html="cat.svg" />
+            <img
+              :src="cat.img"
+              :alt="cat.name"
+              class="v1-cat-img"
+              loading="eager"
+            />
             <!-- Vệt gạch mảnh lướt dưới xe rồi tan đi -->
             <span class="v1-cat-skid-line" aria-hidden="true" />
           </div>
@@ -132,13 +137,13 @@
             class="v1-cat-divider"
             aria-hidden="true"
           />
-        </router-link>
+        </button>
       </div>
     </nav>
 
     <div class="v1-container">
       <!-- 4. LOWER HALF: MEANINGFUL BEAUTIFUL PRODUCT SHOPPING GRID -->
-      <section class="v1-shop-section">
+      <section v-if="homeVisible('featured')" class="v1-shop-section">
         <div class="v1-shop-header">
           <div class="v1-shop-title-wrap">
             <h2 class="v1-shop-title">ĐƯỢC GIỚI SƯU TẦM LỰA CHỌN</h2>
@@ -157,7 +162,7 @@
         </div>
 
         <!-- 4-COLUMN CONSISTENT PRODUCT GRID -->
-        <div class="v1-product-grid">
+        <TransitionGroup name="v1-grid" tag="div" class="v1-product-grid">
           <div
             v-for="(prod, i) in filteredProducts"
             :key="prod.id || i"
@@ -200,7 +205,7 @@
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                   </svg>
                 </span>
-                <span class="v1-rate-text">{{ prod.rating }} ({{ prod.reviews }} đánh giá)</span>
+                <span class="v1-rate-text">{{ prod.reviews ? prod.rating + ' (' + prod.reviews + ' đánh giá)' : 'Chưa có đánh giá' }}</span>
               </div>
 
               <div class="v1-card-bottom-row">
@@ -220,7 +225,8 @@
                   <button
                     type="button"
                     class="v1-card-buy-btn"
-                    :title="`Thêm ${prod.name} vào giỏ`"
+                    :title="prod.stock > 0 ? `Thêm ${prod.name} vào giỏ` : 'Xem sản phẩm'"
+                    :disabled="busyProduct === prod.id"
                     @click.stop="addToCart(prod, $event)"
                   >
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
@@ -231,203 +237,53 @@
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </TransitionGroup>
 
-      <!-- 5. BENTO EDITORIAL SPOTLIGHT: BỘ SƯU TẬP TUYỂN CHỌN -->
-      <section class="v1-bento-section">
-        <div class="v1-sub-header">
-          <div>
-            <span class="v1-eyebrow">EDITORIAL SPOTLIGHT</span>
-            <h3 class="v1-section-title">BỘ SƯU TẬP &amp; PHIÊN BẢN ĐẶC SẮC</h3>
-          </div>
-          <router-link to="/collections" class="v1-view-more">Tất cả bộ sưu tập →</router-link>
-        </div>
-
-        <div class="v1-bento-grid">
-          <!-- Bento Main: Kyosho Classic Supercars -->
-          <router-link :to="{ path: '/products', query: { type: 'MODEL,DISPLAY', q: 'kyosho' } }" class="v1-bento-card v1-bento-main">
-            <img src="/images/toys/kyosho-countach-0.jpg" alt="Kyosho Supercars" class="v1-bento-bg" />
-            <div class="v1-bento-overlay" />
-            <div class="v1-bento-content">
-              <span class="v1-bento-tag">1:18 COLLECTIBLE</span>
-              <h4>KYOSHO CLASSIC SUPERCARS SERIES</h4>
-              <p>Tái hiện huyền thoại xe đua và các biểu tượng tốc độ thế kỷ 20 với độ chi tiết tinh xảo từng đinh tán vỏ xe và động cơ cơ khí.</p>
-              <span class="v1-bento-btn">Khám phá bộ sưu tập ↗</span>
+        <!-- EXACT NARROW TRUST BAR DIRECTLY BELOW PRODUCT GRID (FROM IMAGE #4) -->
+        <div class="v1-trust-bar">
+          <div class="v1-trust-inner">
+            <div class="v1-trust-item">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 2L3 6v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V6l-9-4z"/><polyline points="9 12 11 14 15 10"/>
+              </svg>
+              <span>Chính hãng</span>
             </div>
-          </router-link>
-
-          <!-- Bento Top Right: Brushless & Tuning -->
-          <router-link :to="{ path: '/products', query: { grp: 'ACCESSORY' } }" class="v1-bento-card v1-bento-sub">
-            <img src="/images/toys/brushless-0.jpg" alt="Brushless Power" class="v1-bento-bg" />
-            <div class="v1-bento-overlay" />
-            <div class="v1-bento-content">
-              <span class="v1-bento-tag">PERFORMANCE PARTS</span>
-              <h4>BRUSHLESS 8S &amp; TUNING GEAR</h4>
-              <p>Động cơ không chổi than, điều tốc ESC chống nước và bánh răng thép cường lực cho xe RC hiệu năng cao.</p>
-              <span class="v1-bento-link">Xem linh kiện ↗</span>
+            <div class="v1-trust-sep" />
+            <div class="v1-trust-item">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21.5 2v6h-6M2.5 22v-6h6"/><path d="M20 11.5A8.5 8.5 0 005.1 7.1L2.5 10M4 12.5A8.5 8.5 0 0018.9 16.9l2.6-2.9"/>
+              </svg>
+              <span>Đổi trả 7 ngày</span>
             </div>
-          </router-link>
-
-          <!-- Bento Bottom Right: Limited Die-Cast Vault -->
-          <router-link :to="{ path: '/products', query: { type: 'MODEL' } }" class="v1-bento-card v1-bento-sub">
-            <img src="/images/toys/bburago-sf90-0.jpg" alt="Die-Cast Vault" class="v1-bento-bg" />
-            <div class="v1-bento-overlay" />
-            <div class="v1-bento-content">
-              <span class="v1-bento-tag">PREMIUM DIE-CAST</span>
-              <h4>LIMITED SERIALIZED VAULT</h4>
-              <p>Mô hình đúc nguyên khối zamac đánh số serial giới hạn toàn cầu dành riêng cho người sưu tầm sành sỏi.</p>
-              <span class="v1-bento-link">Xem phòng trưng bày ↗</span>
+            <div class="v1-trust-sep" />
+            <div class="v1-trust-item">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.5-.5-.5-2.5 2.5-2.5z"/><path d="M18 3l3 3-2 2-3-3 2-2z"/>
+              </svg>
+              <span>Hỗ trợ kỹ thuật</span>
             </div>
-          </router-link>
-        </div>
-      </section>
-
-      <!-- 6. LIVE AUCTIONS: SÀN ĐẤU GIÁ HÀNG HIẾM -->
-      <section v-if="auctions.length" class="v1-section">
-        <div class="v1-sub-header">
-          <div>
-            <span class="v1-eyebrow">AUCTION HOUSE</span>
-            <h3 class="v1-section-title">SÀN ĐẤU GIÁ HÀNG HIẾM &amp; PHIÊN BẢN ĐỘC BẢN</h3>
-          </div>
-          <router-link to="/auctions" class="v1-view-more">Tất cả phiên đấu giá →</router-link>
-        </div>
-        <div class="v1-auction-grid">
-          <router-link v-for="a in auctions.slice(0, 3)" :key="a.id" :to="`/auctions/${a.id}`" class="v1-auction-card">
-            <div class="v1-auc-img">
-              <img :src="a.images?.[0]" :alt="a.title" loading="lazy" />
-              <span :class="['v1-auc-badge', a.status]">{{ a.status === 'LIVE' ? '● Đang diễn ra' : 'Sắp mở sàn' }}</span>
-            </div>
-            <div class="v1-auc-info">
-              <h4>{{ a.title }}</h4>
-              <div class="v1-auc-row">
-                <span class="v1-auc-label">Giá hiện tại:</span>
-                <span class="v1-auc-val">{{ vnd(a.currentPrice) }}</span>
-              </div>
-              <div class="v1-auc-foot">
-                <span class="v1-auc-timer">Thời gian còn lại: <b>{{ a.status === 'LIVE' ? 'Đang mở' : 'Sắp mở' }}</b></span>
-                <span class="v1-auc-btn">Đặt giá ↗</span>
-              </div>
-            </div>
-          </router-link>
-        </div>
-      </section>
-
-      <!-- 7. FLASH SALE & COMBO ƯU ĐÃI -->
-      <section v-if="flash.length" class="v1-section">
-        <div class="v1-sub-header">
-          <div>
-            <span class="v1-eyebrow">LIMITED TIME OFFERS</span>
-            <h3 class="v1-section-title">⚡ FLASH SALE ĐANG MỞ BÁN</h3>
-          </div>
-          <router-link to="/promotions" class="v1-view-more">Xem tất cả ưu đãi →</router-link>
-        </div>
-        <div class="v1-grid-4">
-          <ProductCard v-for="x in flash.slice(0, 4)" :key="x.flash.id" :p="x.product" :flash="x.flash" />
-        </div>
-      </section>
-
-      <!-- 8. ENGINEERING & CRAFTSMANSHIP MANIFESTO -->
-      <section class="v1-manifesto-section">
-        <div class="v1-manifesto-header">
-          <span class="v1-eyebrow">DESIGN PHILOSOPHY &amp; ENGINEERING</span>
-          <h3 class="v1-manifesto-title">TIÊU CHUẨN KỸ THUẬT &amp; TRIẾT LÝ SƯU TẦM ARES</h3>
-        </div>
-        <div class="v1-manifesto-grid">
-          <div class="v1-manifesto-col">
-            <span class="v1-manifesto-num">01</span>
-            <h4>TỶ LỆ CHUẨN XÁC TUYỆT ĐỐI</h4>
-            <p>Mỗi chi tiết từ bu-lông mâm xe, tem đua tampo-print đến kết cấu vi sai đều được đo đạc chính xác theo bản vẽ CAD nguyên mẫu từ các hãng xe danh tiếng.</p>
-          </div>
-          <div class="v1-manifesto-col">
-            <span class="v1-manifesto-num">02</span>
-            <h4>VẬT LIỆU CAO CẤP CHUYÊN DỤNG</h4>
-            <p>Hợp kim kẽm đúc nguyên khối Zamac, sợi carbon dệt đa hướng, nhôm hàng không 7075 T6 và nhựa composite chịu va đập cực hạn trên mọi đường chạy RC.</p>
-          </div>
-          <div class="v1-manifesto-col">
-            <span class="v1-manifesto-num">03</span>
-            <h4>KIỂM ĐỊNH XUẤT XƯỞNG 3 LỚP</h4>
-            <p>100% sản phẩm trước khi giao đến tay nhà sưu tập đều được kỹ thuật viên ARES cân chỉnh góc lái, kiểm tra vi sai và đóng gói niêm phong chống sốc 3 lớp.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- 9. REVIEWS & COMMUNITY VOICES -->
-      <section class="v1-section">
-        <div class="v1-sub-header">
-          <div>
-            <span class="v1-eyebrow">COLLECTOR VOICES</span>
-            <h3 class="v1-section-title">ĐÁNH GIÁ TỪ CỘNG ĐỒNG SƯU TẦM</h3>
-          </div>
-        </div>
-        <div class="v1-reviews-grid">
-          <div v-for="r in displayReviews" :key="r.id" class="v1-review-card">
-            <div class="v1-rev-stars">
-              <span v-for="s in (r.rating || 5)" :key="s">★</span>
-            </div>
-            <p class="v1-rev-quote">“{{ r.comment }}”</p>
-            <div class="v1-rev-author">
-              <b>{{ r.author }}</b>
-              <small>{{ r.role }}</small>
+            <div class="v1-trust-sep" />
+            <div class="v1-trust-item">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+              </svg>
+              <span>Đóng gói bảo vệ</span>
             </div>
           </div>
         </div>
       </section>
-    </div>
 
-    <!-- 10. VERY BOTTOM NARROW TRUST LINE -->
-    <div class="v1-trust-bar">
-      <div class="v1-trust-inner">
-        <div class="v1-trust-item">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6">
-            <path d="M12 2L3 6v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V6l-9-4z"/><polyline points="9 12 11 14 15 10"/>
-          </svg>
-          <span>Chính hãng 100%</span>
-        </div>
-        <div class="v1-trust-sep" />
-        <div class="v1-trust-item">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6">
-            <path d="M21.5 2v6h-6M2.5 22v-6h6"/><path d="M20 11.5A8.5 8.5 0 005.1 7.1L2.5 10M4 12.5A8.5 8.5 0 0018.9 16.9l2.6-2.9"/>
-          </svg>
-          <span>Đổi trả 7 ngày</span>
-        </div>
-        <div class="v1-trust-sep" />
-        <div class="v1-trust-item">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6">
-            <path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.5-.5-.5-2.5 2.5-2.5z"/><path d="M18 3l3 3-2 2-3-3 2-2z"/>
-          </svg>
-          <span>Hỗ trợ kỹ thuật chuyên sâu</span>
-        </div>
-        <div class="v1-trust-sep" />
-        <div class="v1-trust-item">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6">
-            <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
-          </svg>
-          <span>Đóng gói bảo vệ 3 lớp</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 11. VIP COLLECTOR CLUB NEWSLETTER -->
-    <div class="v1-club-section">
-      <div class="v1-club-inner">
-        <div class="v1-club-content">
-          <span class="v1-eyebrow">ARES COLLECTORS PRIVILEGE</span>
-          <h3>GIA NHẬP HỘI VIÊN ARES COLLECTOR CLUB</h3>
-          <p>Nhận thông báo sớm nhất về các đợt phát hành phiên bản giới hạn, lịch mở sàn đấu giá và quyền lợi voucher ưu đãi độc quyền.</p>
-        </div>
-        <form class="v1-club-form" @submit.prevent="onNewsletter">
-          <input v-model="email" type="email" placeholder="Nhập địa chỉ email của bạn..." required />
-          <button type="submit" class="v1-club-btn">Đăng ký nhận tin ↗</button>
-        </form>
-      </div>
+      <V1HomeSections :products="products" :flash="flash" :bundles="bundles" :auctions="auctions" :reviews="reviews" :layout="layout" />
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { vnd } from '../format'
+import V1HomeSections from './V1HomeSections.vue'
+import { addById } from '../cartAdd'
+import { useRouter } from 'vue-router'
 import { useCart } from '../stores/cart'
 import { usePrefs, toast } from '../stores/prefs'
 import { flyToCart } from '../motion'
@@ -438,81 +294,76 @@ const props = defineProps({
   flash: { type: Array, default: () => [] },
   auctions: { type: Array, default: () => [] },
   reviews: { type: Array, default: () => [] },
-  bundles: { type: Array, default: () => [] }
+  bundles: { type: Array, default: () => [] },
+  layout: { type: Array, default: () => [] }
 })
 
+const router = useRouter()
 const cart = useCart()
 const prefs = usePrefs()
+const homeVisible = key => props.layout.find(x => x.key === key)?.visible !== false
 const cardImgRefs = {}
 const setCardImgRef = (el, id) => { if (el) cardImgRefs[id] = el }
 const email = ref('')
 
 // Triptych center slider slides
 const slideIdx = ref(0)
-const heroSlides = [
-  {
-    image: '/images/v1/hero-center-clean.jpg',
-    headline: 'Đam mê, ở một đẳng cấp khác.',
-    name: 'HPI RS4 SPORT 3',
-    specs: '1:10 / 4WD / Drift Spec',
-    price: 6490000,
-    link: '/products?q=drift'
-  },
-  {
-    image: '/images/toys/rc-drift-1.jpg',
-    headline: 'Đỉnh cao kiểm soát, tốc độ từng mili-giây.',
-    name: 'KYOSHO MINI-Z AWD',
-    specs: '1:28 / AWD / Precision Drift',
-    price: 4950000,
-    link: '/products?q=mini-z'
-  },
-  {
-    image: '/images/toys/traxxas-slash-1.jpg',
-    headline: 'Uy lực thuần khiết trên mọi địa hình.',
-    name: 'TRAXXAS SLASH 4X4 VXL',
-    specs: '1:10 / 4WD / Brushless 95km/h',
-    price: 16900000,
-    link: '/products?q=slash'
-  }
-]
+const heroSlides = computed(() => [
+  { sku: 'AR-V1-HPI-RS4', term: 'drift', image: '/images/v1/hero-center-clean.jpg', headline: 'Đam mê, ở một đẳng cấp khác.', specs: '1:10 / 4WD / Drift' },
+  { sku: 'AR-V1-PORSCHE-GT3RS', term: 'porsche', image: '/images/v1/prod-2-clean.jpg', headline: 'Tỉ lệ nhỏ. Giá trị lớn.', specs: '1:18 / Collector Series' },
+  { sku: 'AR-TRAXXAS-XMAXX', term: 'x-maxx', image: '/images/v1/prod-1-clean.jpg', headline: 'Uy lực trên mọi địa hình.', specs: '1:5 / RC / Off-road' }
+].map(s => {
+  const p = props.products.find(p => p.sku === s.sku) || props.products.find(p => p.name?.toLowerCase().includes(s.term))
+  return { ...s, name: p?.name || 'Khám phá bộ sưu tập', price: p?.price, link: p ? '/products/' + p.id : '/products', specs: p ? [p.scale, p.type].filter(Boolean).join(' / ') : s.specs }
+}))
+const heroPaused = ref(false)
+let heroTimer
+onMounted(() => { heroTimer = setInterval(() => { if (!heroPaused.value && !document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) slideIdx.value = (slideIdx.value + 1) % heroSlides.value.length }, 6500) })
+onUnmounted(() => clearInterval(heroTimer))
 
-// 6 Categories with custom self-drawn monochrome vehicle silhouettes
+// 6 Categories with exact realistic vehicle cutouts from Image #4
 const categories = [
   {
     num: '01',
     name: 'Xe Drift',
-    to: { path: '/products', query: { type: 'RC', q: 'drift' } },
-    svg: `<svg viewBox="0 0 64 24" width="46" height="18" fill="currentColor"><path d="M3 17h4c.4-2.2 2.3-3.8 4.6-3.8s4.2 1.6 4.6 3.8h25.6c.4-2.2 2.3-3.8 4.6-3.8s4.2 1.6 4.6 3.8h6.6v-2.2c0-.8-.3-1.6-.9-2.2l-4.5-4.5c-.8-.8-1.9-1.3-3-1.3H36l-8.5-5.2C26.5 1.2 25.3.8 24 .8H11.5c-1.5 0-2.8.9-3.4 2.2L3.5 12c-.3.6-.5 1.3-.5 2v3zm8.6 2.2c-1.8 0-3.2-1.4-3.2-3.2s1.4-3.2 3.2-3.2 3.2 1.4 3.2 3.2-1.4 3.2-3.2 3.2zm34.8 0c-1.8 0-3.2-1.4-3.2-3.2s1.4-3.2 3.2-3.2 3.2 1.4 3.2 3.2-1.4 3.2-3.2 3.2zM24 3.2l7 4.2H12.8l3.6-4.2H24z"/></svg>`
+    filterKey: 'rc',
+    img: '/images/v1/cat-icon-1.png',
+    to: { path: '/products', query: { type: 'RC', q: 'drift' } }
   },
   {
     num: '02',
     name: 'Xe địa hình',
-    to: { path: '/products', query: { type: 'RC' } },
-    svg: `<svg viewBox="0 0 64 28" width="44" height="20" fill="currentColor"><path d="M2 19h4c.5-2.8 2.9-4.8 5.8-4.8s5.3 2 5.8 4.8h20.8c.5-2.8 2.9-4.8 5.8-4.8s5.3 2 5.8 4.8h5v-5.2c0-1.1-.9-2-2-2H56l-3.2-8.5c-.4-1.1-1.4-1.8-2.6-1.8H18c-1.1 0-2.1.6-2.6 1.6L12 9.5H4c-1.1 0-2 .9-2 2V19zm9.8 4c-2.3 0-4.2-1.9-4.2-4.2s1.9-4.2 4.2-4.2 4.2 1.9 4.2 4.2-1.9 4.2-4.2 4.2zm32.4 0c-2.3 0-4.2-1.9-4.2-4.2s1.9-4.2 4.2-4.2 4.2 1.9 4.2 4.2-1.9 4.2-4.2 4.2zM19 4h30l2.6 7H16.2L19 4z"/></svg>`
+    filterKey: 'rc',
+    img: '/images/v1/cat-icon-2.png',
+    to: { path: '/products', query: { type: 'RC' } }
   },
   {
     num: '03',
     name: 'Mô hình 1:64',
-    to: { path: '/products', query: { scale: '1:64' } },
-    svg: `<svg viewBox="0 0 60 22" width="42" height="16" fill="currentColor"><path d="M4 15h4.2c.4-2 2.1-3.5 4.2-3.5s3.8 1.5 4.2 3.5h20.8c.4-2 2.1-3.5 4.2-3.5s3.8 1.5 4.2 3.5H58v-3c0-1-.6-1.9-1.5-2.3l-5-2.5c-.7-.4-1.5-.6-2.3-.6H38L29 2c-.8-.6-1.8-1-2.8-1H14c-1.2 0-2.3.6-2.9 1.6L6 10H3c-1.1 0-2 .9-2 2v3h3zm8.4 2.5c-1.5 0-2.7-1.2-2.7-2.7s1.2-2.7 2.7-2.7 2.7 1.2 2.7 2.7-1.2 2.7-2.7 2.7zm29.2 0c-1.5 0-2.7-1.2-2.7-2.7s1.2-2.7 2.7-2.7 2.7 1.2 2.7 2.7-1.2 2.7-2.7 2.7z"/></svg>`
+    filterKey: 'model',
+    img: '/images/v1/cat-icon-3.png',
+    to: { path: '/products', query: { scale: '1:64' } }
   },
   {
     num: '04',
     name: 'Mô hình 1:18',
-    to: { path: '/products', query: { scale: '1:18' } },
-    svg: `<svg viewBox="0 0 64 24" width="46" height="18" fill="currentColor"><path d="M57 5h4v1.8h-2.5v4.5c0 .6-.3 1.2-.8 1.6l-2.7 2.1h-2.6c-.4-2.2-2.3-3.8-4.6-3.8s-4.2 1.6-4.6 3.8H18.8c-.4-2.2-2.3-3.8-4.6-3.8s-4.2 1.6-4.6 3.8H3v-2.5c0-1.1.6-2.1 1.6-2.6l6.8-3.4c2.2-1.1 4.5-2.8 7-4.2C22.6 1.8 27.2 1 32 1c6 0 11.5 2.1 16 6.2l3 2.8H57V5zM14.2 19c-1.8 0-3.2-1.4-3.2-3.2s1.4-3.2 3.2-3.2 3.2 1.4 3.2 3.2-1.4 3.2-3.2 3.2zm30.4 0c-1.8 0-3.2-1.4-3.2-3.2s1.4-3.2 3.2-3.2 3.2 1.4 3.2 3.2-1.4 3.2-3.2 3.2z"/></svg>`
+    filterKey: 'model',
+    img: '/images/v1/cat-icon-4.png',
+    to: { path: '/products', query: { scale: '1:18' } }
   },
   {
     num: '05',
     name: 'Điều khiển',
-    to: { path: '/products', query: { type: 'REMOTE' } },
-    svg: `<svg viewBox="0 0 24 32" width="18" height="24" fill="currentColor"><path d="M11 1h2v4h-2V1zm-3 5h6c1.1 0 2 .9 2 2v2.5c1.4.3 2.5 1.5 2.5 3s-1.1 2.7-2.5 3V23c0 1.1-.9 2-2 2h-1l-1 6H8l1.5-6H8c-1.1 0-2-.9-2-2v-4.5c-.8-.4-1.5-1.1-1.8-2l-1.2-3.2c-.3-.9.3-1.8 1.2-1.8h3.8V8c0-1.1.9-2 2-2zm4.5 9c.8 0 1.5-.7 1.5-1.5S13.3 12 12.5 12s-1.5.7-1.5 1.5.7 1.5 1.5 1.5z"/></svg>`
+    filterKey: 'all',
+    img: '/images/v1/cat-icon-5.png',
+    to: { path: '/products', query: { type: 'REMOTE' } }
   },
   {
     num: '06',
     name: 'Pin & Linh kiện',
-    to: { path: '/products', query: { grp: 'ACCESSORY' } },
-    svg: `<svg viewBox="0 0 48 24" width="36" height="18" fill="currentColor"><rect x="2" y="5" width="38" height="16" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/><rect x="6" y="8" width="12" height="10" rx="1"/><rect x="22" y="8" width="14" height="10" rx="1"/><path d="M40 9h4v8h-4" fill="currentColor"/><path d="M12 5V2m8 3V2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`
+    filterKey: 'all',
+    img: '/images/v1/cat-icon-6.png',
+    to: { path: '/products', query: { grp: 'ACCESSORY' } }
   }
 ]
 
@@ -551,12 +402,16 @@ const updateIndicator = () => {
   }
 }
 
-const onCatSelect = (idx, e) => {
+const onCatSelect = (idx, cat, e) => {
   if (idx !== activeCatIndex.value) {
     launchDir.value = idx > activeCatIndex.value ? 'right' : 'left'
     activeCatIndex.value = idx
   } else {
     launchDir.value = 'right'
+  }
+  
+  if (cat?.filterKey) {
+    activeFilter.value = cat.filterKey
   }
   
   if (launchTimer) clearTimeout(launchTimer)
@@ -617,115 +472,37 @@ const filterTabs = [
   { key: 'under5m', label: 'Dưới 5 triệu' }
 ]
 
-// The 4 curated flagship collector products with ultra high-res studio photos
-// Synchronized with live props.products if available
+// Products retain the live database identity, prices, variants and inventory.
 const curatedProducts = computed(() => {
-  const pList = props.products || []
-  const findMatch = (nameTerm, fallbackId) => pList.find(p => p.name?.toLowerCase().includes(nameTerm.toLowerCase())) || { id: fallbackId }
-
-  const xmaxx = findMatch('X-Maxx', 23)
-  const porsche = findMatch('911', 12)
-  const trx4 = findMatch('TRX-4', 24)
-  const skyline = findMatch('Skyline', 1)
-
-  return [
-    {
-      id: xmaxx.id || 23,
-      tag: 'Bán chạy',
-      name: xmaxx.name || 'Traxxas X-Maxx 8S',
-      scaleType: xmaxx.scale ? `${xmaxx.scale} / ${xmaxx.type}` : '1:5 / Xe RC địa hình',
-      rating: xmaxx.rating || 4.9,
-      reviews: xmaxx.reviewCount || 128,
-      price: xmaxx.price || 29990000,
-      image: '/images/v1/prod-1-clean.jpg',
-      category: 'rc'
-    },
-    {
-      id: porsche.id || 12,
-      tag: 'Mới về',
-      name: porsche.name || 'Porsche 911 GT3 RS',
-      scaleType: porsche.scale ? `${porsche.scale} / Mô hình die-cast` : '1:18 / Mô hình die-cast',
-      rating: porsche.rating || 4.9,
-      reviews: porsche.reviewCount || 67,
-      price: porsche.price || 2890000,
-      image: '/images/v1/prod-2-clean.jpg',
-      category: 'model'
-    },
-    {
-      id: trx4.id || 24,
-      tag: 'Bán chạy',
-      name: trx4.name || 'Traxxas TRX-4 Defender',
-      scaleType: trx4.scale ? `${trx4.scale} / Xe RC crawler` : '1:10 / Xe RC crawler',
-      rating: trx4.rating || 4.8,
-      reviews: trx4.reviewCount || 96,
-      price: trx4.price || 12490000,
-      image: '/images/v1/prod-3-clean.jpg',
-      category: 'rc'
-    },
-    {
-      id: skyline.id || 1,
-      tag: 'Mới về',
-      name: skyline.name || 'Nissan Skyline GT-R R34',
-      scaleType: skyline.scale ? `${skyline.scale} / Mô hình die-cast` : '1:18 / Mô hình die-cast',
-      rating: skyline.rating || 4.9,
-      reviews: skyline.reviewCount || 54,
-      price: skyline.price || 1890000,
-      image: '/images/v1/prod-4-clean.jpg',
-      category: 'model'
-    }
-  ]
-})
-
-// Synchronized Customer Reviews
-const displayReviews = computed(() => {
-  if (props.reviews && props.reviews.length > 0) {
-    return props.reviews.map(r => ({
-      id: r.id,
-      author: r.author || 'Khách hàng ARES',
-      rating: r.rating || 5,
-      comment: r.comment,
-      productName: r.productName,
-      role: 'Đã mua ' + (r.productName || 'xe mô hình')
-    }))
-  }
-  return [
-    { id: 'c1', author: 'Trần Hoàng Nam', rating: 5, comment: 'Chất lượng sơn và độ hoàn thiện của chiếc Porsche GT3 RS vượt xa mong đợi. Nước sơn metallic sâu và ánh sáng kim loại phản chiếu rất sắc sảo.', productName: 'Porsche 911 GT3 RS', role: 'Collector · Hà Nội (Đã mua Porsche 911 GT3 RS)' },
-    { id: 'c2', author: 'Đặng Quốc Việt', rating: 5, comment: 'Traxxas X-Maxx 8S lực dã man! Nhảy dốc bãi cát Hải Phòng cực êm. Kỹ thuật ARES test xe và tư vấn pin sạc rất tận tình, chuyên nghiệp.', productName: 'Traxxas X-Maxx', role: 'RC Enthusiast · Hải Phòng (Đã mua Traxxas X-Maxx)' },
-    { id: 'c3', author: 'Lê Minh Tuấn', rating: 5, comment: 'Sàn đấu giá rất minh bạch, xe hiếm Skyline R34 nguyên seal hộp mica bảo vệ chuẩn bảo tàng. Rất đáng giá cho người chơi xe lâu năm.', productName: 'Nissan Skyline GT-R R34', role: 'Die-cast Member · TP. Hồ Chí Minh (Đã trúng đấu giá)' }
-  ]
+  const preferred = ['AR-TRAXXAS-XMAXX', 'AR-V1-PORSCHE-GT3RS', 'AR-TRAXXAS-TRX4', 'AR-V1-SKYLINE-R34']
+  let list = props.products.filter(p => p.active !== false)
+  if (activeFilter.value === 'all') list = [...preferred.map(sku => list.find(p => p.sku === sku)).filter(Boolean), ...list.filter(p => !preferred.includes(p.sku))]
+  return list.map(p => ({ ...p, tag: p.isNew ? 'Mới về' : p.sold > 0 ? 'Bán chạy' : '', scaleType: [p.scale, p.type === 'RC' ? 'Xe RC' : 'Mô hình'].filter(Boolean).join(' / '), rating: p.rating || 0, reviews: p.reviewCount || 0, image: p.images?.[0], category: p.type === 'RC' ? 'rc' : ['MODEL', 'DISPLAY'].includes(p.type) ? 'model' : 'accessory' }))
 })
 
 const filteredProducts = computed(() => {
   const items = curatedProducts.value
-  if (activeFilter.value === 'rc') return items.filter(p => p.category === 'rc')
-  if (activeFilter.value === 'model') return items.filter(p => p.category === 'model')
-  if (activeFilter.value === 'under5m') return items.filter(p => p.price < 5000000)
-  return items
+  if (activeFilter.value === 'rc') return items.filter(p => p.category === 'rc').slice(0, 4)
+  if (activeFilter.value === 'model') return items.filter(p => p.category === 'model').slice(0, 4)
+  if (activeFilter.value === 'under5m') return items.filter(p => p.price < 5000000).slice(0, 4)
+  return items.slice(0, 4)
 })
 
 const toggleWish = prod => {
   prefs.toggleWish({ id: prod.id, name: prod.name, price: prod.price, images: [prod.image] })
 }
 
-const addToCart = (prod, e) => {
-  cart.add({
-    productId: prod.id,
-    name: prod.name,
-    image: prod.image,
-    unitPrice: prod.price,
-    quantity: 1,
-    stock: 10
-  })
-  const imgEl = cardImgRefs[prod.id] || e.currentTarget
-  flyToCart(prod.image, imgEl)
-  toast(`Đã thêm “${prod.name}” vào giỏ hàng`)
-}
-
-const onNewsletter = () => {
-  if (email.value) {
-    toast(`Cảm ơn bạn đã đăng ký hội viên ARES Collector Club với email: ${email.value}`)
-    email.value = ''
-  }
+const busyProduct = ref(null)
+const addToCart = async (prod, e) => {
+  if (busyProduct.value != null) return
+  if (prod.stock <= 0) return router.push('/products/' + prod.id)
+  busyProduct.value = prod.id
+  const origin = cardImgRefs[prod.id] || e.currentTarget
+  try {
+    if (await addById(prod.id)) { flyToCart(prod.image, origin); toast('Đã thêm “' + prod.name + '” vào giỏ hàng') }
+    else router.push('/products/' + prod.id)
+  } catch { router.push('/products/' + prod.id) }
+  finally { busyProduct.value = null }
 }
 </script>
 
@@ -959,9 +736,12 @@ const onNewsletter = () => {
   max-width: 1480px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  height: 62px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: 56px;
+  grid-auto-flow: column;
+  height: 56px;
   position: relative;
+  overflow: hidden;
 }
 
 /* Seamless Sliding Active Indicator */
@@ -990,19 +770,22 @@ const onNewsletter = () => {
   background: #6e1c24; /* Gạch chân đỏ rượu */
 }
 
-/* Category Item Link */
+/* Category Item Button */
 .v1-cat-item {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 0 16px;
-  text-decoration: none;
+  gap: 8px;
+  padding: 0 6px;
+  background: none;
+  border: none;
   color: #111111;
+  font: inherit;
   z-index: 2;
   outline: none;
   cursor: pointer;
+  white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
   transition: color 220ms ease;
 }
@@ -1036,7 +819,9 @@ const onNewsletter = () => {
 }
 .v1-cat-item:hover .v1-cat-divider,
 .v1-cat-item:focus-visible .v1-cat-divider,
-.v1-cat-item:active .v1-cat-divider {
+.v1-cat-item:active .v1-cat-divider,
+.v1-cat-item:has(+ .v1-cat-item:hover) .v1-cat-divider,
+.v1-cat-item:has(+ .v1-cat-item:focus-visible) .v1-cat-divider {
   transform: translateY(-50%) scaleY(0.55);
   opacity: 0.45;
   background: #6e1c24;
@@ -1056,13 +841,23 @@ const onNewsletter = () => {
   color: #6e1c24;
 }
 
-/* Vehicle Box & Icon */
+/* Vehicle Box & Cutout Image */
 .v1-cat-vehicle-box {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   height: 26px;
+  min-width: 48px;
+}
+.v1-cat-img {
+  height: 20px;
+  width: auto;
+  max-width: 58px;
+  object-fit: contain;
+  display: block;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 .v1-cat-icon {
   display: inline-flex;
@@ -1090,7 +885,7 @@ const onNewsletter = () => {
 
 /* Category Label Name */
 .v1-cat-name {
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 600;
   white-space: nowrap;
   transition: color 220ms ease;
@@ -1105,7 +900,10 @@ const onNewsletter = () => {
 /* 1. HOVER, FOCUS & MOBILE TOUCH REACTION */
 .v1-cat-item:hover .v1-cat-icon,
 .v1-cat-item:focus-visible .v1-cat-icon,
-.v1-cat-item:active .v1-cat-icon {
+.v1-cat-item:active .v1-cat-icon,
+.v1-cat-item:hover .v1-cat-img,
+.v1-cat-item:focus-visible .v1-cat-img,
+.v1-cat-item:active .v1-cat-img {
   transform: translate3d(7px, -2px, 0);
   color: #6e1c24;
 }
@@ -1247,10 +1045,12 @@ const onNewsletter = () => {
 }
 
 /* Animation trigger classes */
-.v1-cat-item.is-launch-right .v1-cat-icon {
+.v1-cat-item.is-launch-right .v1-cat-icon,
+.v1-cat-item.is-launch-right .v1-cat-img {
   animation: v1-car-launch-right 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-.v1-cat-item.is-launch-left .v1-cat-icon {
+.v1-cat-item.is-launch-left .v1-cat-icon,
+.v1-cat-item.is-launch-left .v1-cat-img {
   animation: v1-car-launch-left 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .v1-cat-item.is-launch-right .v1-cat-skid-line {
@@ -1267,17 +1067,18 @@ const onNewsletter = () => {
 }
 
 /* Responsive & Reduced Motion */
-@media (max-width: 1024px) {
+@media (max-width: 1180px) {
   .v1-catnav-inner {
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    grid-template-columns: repeat(6, minmax(170px, 1fr));
   }
   .v1-catnav-inner::-webkit-scrollbar {
     display: none;
   }
   .v1-cat-item {
-    min-width: 160px;
+    min-width: 170px;
   }
 }
 
@@ -1931,6 +1732,125 @@ const onNewsletter = () => {
   background: #56141a;
 }
 
+/* 11. LUXURY COLLECTOR EDITORIAL FOOTER */
+.v1-footer {
+  background: #0d0d0e;
+  color: #a1a1aa;
+  border-top: 1px solid #222222;
+  margin-top: 48px;
+}
+.v1-footer-inner {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 64px 32px 48px;
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 1.2fr 1.4fr;
+  gap: 48px;
+}
+.v1-footer-brand {
+  max-width: 360px;
+}
+.v1-footer-logo {
+  font-family: var(--head, 'Oswald', sans-serif);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #ffffff;
+  margin-bottom: 16px;
+}
+.v1-footer-logo span {
+  color: #6e1c24;
+  margin: 0 4px;
+}
+.v1-footer-desc {
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: #8c8c94;
+  margin-bottom: 20px;
+}
+.v1-footer-contact div {
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+  color: #cccccc;
+}
+.v1-footer-contact b {
+  color: #ffffff;
+}
+.v1-footer-col h4 {
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 20px;
+}
+.v1-footer-col ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.v1-footer-col li {
+  margin-bottom: 12px;
+}
+.v1-footer-col a {
+  color: #8c8c94;
+  text-decoration: none;
+  font-size: 0.86rem;
+  transition: color 0.15s ease;
+}
+.v1-footer-col a:hover {
+  color: #ffffff;
+}
+.v1-footer-showroom {
+  margin-bottom: 16px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.v1-footer-showroom b {
+  display: block;
+  color: #ffffff;
+  margin-bottom: 2px;
+}
+.v1-footer-meta-badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  padding: 6px 12px;
+  border: 1px solid #333333;
+  color: #e5e5e7;
+  margin-top: 12px;
+}
+.v1-footer-bottom {
+  border-top: 1px solid #1a1a1c;
+  padding: 24px 32px;
+  background: #09090a;
+}
+.v1-footer-bottom-inner {
+  max-width: 1480px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+  color: #66666e;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.v1-footer-legal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.v1-footer-legal a {
+  color: #888892;
+  text-decoration: none;
+}
+.v1-footer-legal a:hover {
+  color: #ffffff;
+}
+
 /* RESPONSIVE */
 @media (max-width: 1200px) {
   .v1-triptych-inner {
@@ -1947,14 +1867,6 @@ const onNewsletter = () => {
     border-top: 1px solid rgba(255,255,255,0.15);
     border-bottom: 1px solid rgba(255,255,255,0.15);
   }
-  .v1-catnav-inner {
-    grid-template-columns: repeat(3, 1fr);
-    height: auto;
-  }
-  .v1-cat-item {
-    height: 52px;
-    border-bottom: 1px solid #ebebeb;
-  }
   .v1-product-grid, .v1-grid-4 {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1966,11 +1878,12 @@ const onNewsletter = () => {
     grid-template-columns: 1fr;
     gap: 24px;
   }
+  .v1-footer-inner {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 32px;
+  }
 }
 @media (max-width: 768px) {
-  .v1-catnav-inner {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .v1-product-grid, .v1-grid-4 {
     grid-template-columns: 1fr;
   }
@@ -1986,6 +1899,9 @@ const onNewsletter = () => {
   .v1-club-form {
     flex-direction: column;
     width: 100%;
+  }
+  .v1-footer-inner {
+    grid-template-columns: 1fr;
   }
 }
 </style>
