@@ -64,7 +64,6 @@ const routes = [
       { path: 'fraud', component: () => import('./views/admin/AdminFraud.vue') },
       { path: 'currency', component: () => import('./views/admin/AdminCurrency.vue') },
       { path: 'price-alerts', component: () => import('./views/admin/AdminPriceAlerts.vue') },
-      { path: 'jobs', component: () => import('./views/admin/AdminJobs.vue'), meta: { adminOnly: true } },
       { path: 'appearance', component: () => import('./views/admin/AdminAppearance.vue'), meta: { adminOnly: true } },
       { path: 'permissions', component: () => import('./views/admin/AdminPermissions.vue'), meta: { adminOnly: true } }
     ]

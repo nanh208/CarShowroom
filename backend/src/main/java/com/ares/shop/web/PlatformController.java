@@ -2,21 +2,19 @@ package com.ares.shop.web;
 
 import com.ares.shop.model.*;
 import com.ares.shop.repo.*;
-import com.ares.shop.service.JobService;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.*;
 
-/** Tuỳ chọn cá nhân lưu server, sản phẩm đã xem, và quản lý tác vụ nền. */
+/** Tuỳ chọn cá nhân lưu server và sản phẩm đã xem. */
 @RestController
 public class PlatformController {
-    private final UserPrefRepo prefs; private final ProductViewRepo views; private final ProductRepo products; private final JobService jobs;
+    private final UserPrefRepo prefs; private final ProductViewRepo views; private final ProductRepo products;
     private final ObjectMapper json = new ObjectMapper();
-    public PlatformController(UserPrefRepo prefs, ProductViewRepo views, ProductRepo products, JobService jobs) { this.prefs = prefs; this.views = views; this.products = products; this.jobs = jobs; }
+    public PlatformController(UserPrefRepo prefs, ProductViewRepo views, ProductRepo products) { this.prefs = prefs; this.views = views; this.products = products; }
 
     /** Khoá cho phép + kiểm tra định dạng. */
     static final Map<String, Integer> KEYS = Map.of("dashWidgets", 0, "wishlist", 50, "locale", -1, "currency", -2);
@@ -59,14 +57,4 @@ public class PlatformController {
     }
     @DeleteMapping("/api/account/viewed") @Transactional
     public void clearViewed() { views.deleteAll(views.findByUserIdOrderByViewedAtDesc(Current.user().id)); }
-
-    // ===== Tác vụ nền (chỉ ADMIN) =====
-    private static void admin() { if (Current.user().role != Enums.Role.ADMIN) throw new ApiException(HttpStatus.FORBIDDEN, "Chỉ quản trị viên"); }
-    @GetMapping("/api/admin/jobs")
-    public Map<String, Object> jobList() { admin(); return Map.of("jobs", JobService.JOBS, "runs", jobs.recent()); }
-    @PostMapping("/api/admin/jobs/{name}/run")
-    public Map<String, Object> runJob(@PathVariable String name) {
-        admin(); if (!JobService.JOBS.containsKey(name)) throw ApiException.notFound("Không có tác vụ");
-        return Map.of("result", jobs.run(name, "manual:" + Current.user().email));
-    }
 }
