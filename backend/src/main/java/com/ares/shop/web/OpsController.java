@@ -199,25 +199,6 @@ public class OpsController {
         settings.save(s); return perms();
     }
 
-    // ===== CRM: ghi chú + nhãn khách =====
-    @GetMapping("/api/admin/customers/{id}/crm")
-    public Map<String, Object> crm(@PathVariable Long id) {
-        User u = users.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy khách"));
-        return Map.of("note", Optional.ofNullable(u.staffNote).orElse(""), "tags", u.tags);
-    }
-    public record Crm(String note, List<String> tags) {}
-    @PutMapping("/api/admin/customers/{id}/crm") @Transactional
-    public Map<String, Object> saveCrm(@PathVariable Long id, @RequestBody Crm r) {
-        User u = users.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy khách"));
-        if (r.note() != null) u.staffNote = r.note().length() > 2000 ? r.note().substring(0, 2000) : r.note();
-        if (r.tags() != null) { u.tags.clear(); r.tags().stream().map(String::trim).filter(t -> !t.isBlank()).limit(10).forEach(u.tags::add); }
-        users.save(u); return crm(id);
-    }
-    @GetMapping("/api/admin/customer-tags")
-    public Map<Long, Set<String>> allTags() {
-        Map<Long, Set<String>> m = new HashMap<>(); users.findAll().forEach(u -> { if (!u.tags.isEmpty()) m.put(u.id, u.tags); }); return m;
-    }
-
     // ===== KPI theo khoảng ngày =====
     @GetMapping("/api/admin/kpi")
     public Map<String, Object> kpi(@RequestParam String from, @RequestParam String to) {
