@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 public class ExtrasController {
     private final ReviewRepo reviews; private final NotificationRepo notes; private final SubscriberRepo subs;
     private final ProductRepo products; private final OrderRepo orders; private final QuestionRepo questions;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.PublicCatalogCacheService cache;
 
     public ExtrasController(ReviewRepo reviews, NotificationRepo notes, SubscriberRepo subs, ProductRepo products, OrderRepo orders, QuestionRepo questions) {
         this.questions = questions; this.reviews = reviews; this.notes = notes; this.subs = subs; this.products = products; this.orders = orders;
@@ -21,6 +22,7 @@ public class ExtrasController {
 
     // ===== Đánh giá =====
     @GetMapping("/products/{id}/reviews")
+    @Transactional(readOnly = true)
     public Map<String, Object> reviews(@PathVariable Long id) {
         var list = reviews.findByProductIdAndApprovedTrueOrderByCreatedAtDesc(id);
         double avg = list.stream().mapToInt(r -> r.rating).average().orElse(0);
@@ -34,13 +36,17 @@ public class ExtrasController {
     /** Đánh giá mới nhất (tên khách được che bớt) cho trang chủ. */
     @GetMapping("/products/reviews/latest")
     public List<Map<String, Object>> latest(@RequestParam(defaultValue = "3") int limit) {
-        return reviews.findAllByOrderByCreatedAtDesc().stream().filter(r -> r.approved && r.rating >= 4)
-                .collect(Collectors.toMap(r -> r.productId, r -> r, (a, b) -> a, LinkedHashMap::new)).values().stream()
-                .limit(Math.min(limit, 12)).map(r -> Map.<String, Object>of("id", r.id, "productId", r.productId, "productName", r.productName,
-                        "author", com.ares.shop.service.AuctionService.mask(r.authorName), "rating", r.rating, "comment", r.comment, "createdAt", r.createdAt)).toList();
+        int clamped = Math.min(limit, 12);
+        java.util.function.Supplier<List<Map<String, Object>>> loader = () ->
+                reviews.findAllByOrderByCreatedAtDesc().stream().filter(r -> r.approved && r.rating >= 4)
+                        .collect(Collectors.toMap(r -> r.productId, r -> r, (a, b) -> a, LinkedHashMap::new)).values().stream()
+                        .limit(clamped).map(r -> Map.<String, Object>of("id", r.id, "productId", r.productId, "productName", r.productName,
+                                "author", com.ares.shop.service.AuctionService.mask(r.authorName), "rating", r.rating, "comment", r.comment, "createdAt", r.createdAt)).toList();
+        return cache == null ? loader.get() : cache.getOrLoad("public:reviews:latest:" + clamped, java.time.Duration.ofSeconds(30), loader);
     }
 
     @GetMapping("/products/ratings")
+    @Transactional(readOnly = true)
     public Map<Long, double[]> ratings() {
         return reviews.findByApprovedTrue().stream().collect(Collectors.groupingBy(r -> r.productId)).entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, e -> new double[]{
@@ -123,6 +129,7 @@ public class ExtrasController {
 
     // ===== Thông báo =====
     @GetMapping("/account/notifications")
+    @Transactional(readOnly = true)
     public Map<String, Object> notifications() {
         User u = Current.user();
         return Map.of("items", notes.findTop30ByUserIdOrderByCreatedAtDesc(u.id), "unread", notes.findByUserIdAndReadFalse(u.id).size());

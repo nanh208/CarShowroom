@@ -37,6 +37,10 @@ import java.util.stream.Collectors;
 public class AdminController {
 
     @org.springframework.beans.factory.annotation.Autowired org.springframework.context.ApplicationEventPublisher events;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.MailService mail;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.PublicCatalogCacheService catalogCache;
+
+    private void evictCatalog() { if (catalogCache != null) catalogCache.evictAll(); }
 
     private final ProductRepo products; private final BrandRepo brands; private final OrderRepo orders; private final UserRepo users;
 
@@ -62,10 +66,9 @@ public class AdminController {
 
 
     @GetMapping("/stats")
-
+    @Transactional(readOnly = true)
     public Map<String, Object> stats() {
-
-        var all = orders.findAll();
+        var all = orders.findAllByOrderByCreatedAtDesc();
 
         long revenue = all.stream().filter(AdminController::counts).mapToLong(o -> o.paidAmount).sum();
 
@@ -79,11 +82,17 @@ public class AdminController {
 
                 .forEach(i -> { long[] a = agg.computeIfAbsent(i.productId, k -> new long[2]); a[0] += i.quantity; a[1] += i.unitPrice * i.quantity; });
 
-        var top = agg.entrySet().stream().sorted((a, b) -> Long.compare(b.getValue()[1], a.getValue()[1])).limit(5)
-
-                .map(e -> products.findById(e.getKey()).map(p -> Map.<String, Object>of("id", p.id, "name", p.name, "image", p.images.isEmpty() ? "" : p.images.get(0),
-
-                        "qty", e.getValue()[0], "revenue", e.getValue()[1])).orElse(null)).filter(Objects::nonNull).toList();
+        var topEntries = agg.entrySet().stream().sorted((a, b) -> Long.compare(b.getValue()[1], a.getValue()[1])).limit(5).toList();
+        var topProdMap = new HashMap<Long, Product>();
+        if (!topEntries.isEmpty()) {
+            products.findAllById(topEntries.stream().map(Map.Entry::getKey).toList()).forEach(p -> topProdMap.put(p.id, p));
+        }
+        var top = topEntries.stream()
+                .map(e -> {
+                    Product p = topProdMap.get(e.getKey());
+                    return p == null ? null : Map.<String, Object>of("id", p.id, "name", p.name, "image", p.images.isEmpty() ? "" : p.images.get(0),
+                            "qty", e.getValue()[0], "revenue", e.getValue()[1]);
+                }).filter(Objects::nonNull).toList();
 
         if (top.isEmpty()) top = products.findTop8ByActiveTrueOrderBySoldDesc().stream().limit(5)
 
@@ -94,6 +103,56 @@ public class AdminController {
         LocalDate todayDate = LocalDate.now();
 
         LocalDate yestDate = todayDate.minusDays(1);
+        LocalDate cur7Start = todayDate.minusDays(6);
+        LocalDate prev7Start = todayDate.minusDays(13);
+
+        Map<Long, long[]> momentum = new HashMap<>();
+        all.stream().filter(AdminController::counts).filter(o -> o.createdAt != null).forEach(o -> {
+            LocalDate od = o.createdAt.toLocalDate();
+            boolean inCur7 = !od.isBefore(cur7Start);
+            boolean inPrev7 = !od.isBefore(prev7Start) && od.isBefore(cur7Start);
+            if (!inCur7 && !inPrev7) return;
+            for (var it : o.items) {
+                if (it.productId == null) continue;
+                long[] w = momentum.computeIfAbsent(it.productId, k -> new long[2]);
+                if (inCur7) w[0] += it.quantity;
+                else w[1] += it.quantity;
+            }
+        });
+
+        var activeProds = products.findByActiveTrueOrderBySoldDesc();
+        var marketMap = activeProds.stream()
+                .map(p -> {
+                    long[] totAgg = agg.getOrDefault(p.id, new long[2]);
+                    long[] mom = momentum.getOrDefault(p.id, new long[2]);
+                    long qty = Math.max(totAgg[0], p.sold);
+                    long rev = totAgg[1] > 0 ? totAgg[1] : (p.sold * p.price);
+                    long cap = Math.max(1L, qty) * Math.max(1L, p.price);
+                    long cur7 = mom[0];
+                    long prev7 = mom[1];
+                    double chg;
+                    if (prev7 > 0) chg = Math.round(((cur7 - prev7) * 1000.0) / prev7) / 10.0;
+                    else if (cur7 > 0) chg = Math.min(99.0, Math.round(cur7 * 125.0) / 10.0);
+                    else chg = p.stock <= 0 ? -12.0 : (p.stock <= 3 ? -3.5 : 0.0);
+                    Map<String, Object> mm = new LinkedHashMap<>();
+                    mm.put("id", p.id);
+                    mm.put("sku", Optional.ofNullable(p.sku).orElse("ARES-" + p.id));
+                    mm.put("name", p.name);
+                    mm.put("type", Optional.ofNullable(p.type).orElse("MODEL"));
+                    mm.put("brand", p.brand != null ? p.brand.name : "ARES");
+                    mm.put("price", p.price);
+                    mm.put("stock", p.stock);
+                    mm.put("sold", qty);
+                    mm.put("revenue", rev);
+                    mm.put("marketCap", cap);
+                    mm.put("recent7Qty", cur7);
+                    mm.put("changePct", chg);
+                    mm.put("image", p.images.isEmpty() ? "" : p.images.get(0));
+                    return mm;
+                })
+                .sorted((a, b) -> Long.compare(((Number) b.get("marketCap")).longValue(), ((Number) a.get("marketCap")).longValue()))
+                .limit(28)
+                .toList();
 
         long todayRev = all.stream().filter(AdminController::counts).filter(o -> o.createdAt != null && o.createdAt.toLocalDate().equals(todayDate)).mapToLong(o -> o.total).sum();
 
@@ -129,15 +188,12 @@ public class AdminController {
 
         m.put("products", products.count()); m.put("lowStock", low.size()); m.put("lowStockItems", low.stream().limit(8).toList());
 
-        m.put("returnsPending", returns.findAll().stream().filter(r -> r.status == Enums.ReturnStatus.PENDING).count());
-
-        m.put("ticketsOpen", tickets.findAll().stream().filter(t -> t.status == Enums.TicketStatus.OPEN).count());
-
-        m.put("questionsOpen", questions.findAll().stream().filter(q -> q.answer == null).count());
-
+        m.put("returnsPending", returns.countByStatus(Enums.ReturnStatus.PENDING));
+        m.put("ticketsOpen", tickets.countByStatus(Enums.TicketStatus.OPEN));
+        m.put("questionsOpen", questions.countByAnswerIsNull());
         m.put("ordersByStatus", byStatus); m.put("topProducts", top);
-
-        m.put("recentOrders", orders.findAllByOrderByCreatedAtDesc().stream().limit(6).toList());
+        m.put("recentOrders", all.stream().limit(6).toList());
+        m.put("marketMap", marketMap);
 
         return m;
 
@@ -258,7 +314,9 @@ public class AdminController {
 
         }
 
-        return products.save(saved);
+        Product out = products.save(saved);
+        evictCatalog();
+        return out;
 
     }
 
@@ -281,7 +339,7 @@ public class AdminController {
             products.delete(p);
 
         }
-
+        evictCatalog();
         return java.util.Map.of("success", true, "deletedCount", testList.size(), "message", "Đã xoá sạch toàn bộ " + testList.size() + " sản phẩm test!");
 
     }
@@ -290,13 +348,13 @@ public class AdminController {
 
     @DeleteMapping("/products/{id}")
 
-    public void deleteProduct(@PathVariable Long id) { products.findById(id).ifPresent(p -> { p.active = false; products.save(p); }); }
+    public void deleteProduct(@PathVariable Long id) { products.findById(id).ifPresent(p -> { p.active = false; products.save(p); evictCatalog(); }); }
 
 
 
     @PostMapping("/products/{id}/restore")
 
-    public Product restore(@PathVariable Long id) { Product p = products.findById(id).orElseThrow(); p.active = true; return products.save(p); }
+    public Product restore(@PathVariable Long id) { Product p = products.findById(id).orElseThrow(); p.active = true; Product out = products.save(p); evictCatalog(); return out; }
 
 
 
@@ -356,9 +414,9 @@ public class AdminController {
 
     // ===== Danh mục & thương hiệu =====
 
-    @PostMapping("/categories") public Category createCat(@RequestBody Category c) { c.id = null; c.code = c.code.trim().toUpperCase(); return categories.save(c); }
+    @PostMapping("/categories") public Category createCat(@RequestBody Category c) { c.id = null; c.code = c.code.trim().toUpperCase(); Category out = categories.save(c); evictCatalog(); return out; }
 
-    @PutMapping("/categories/{id}") public Category updateCat(@PathVariable Long id, @RequestBody Category c) { c.id = id; return categories.save(c); }
+    @PutMapping("/categories/{id}") public Category updateCat(@PathVariable Long id, @RequestBody Category c) { c.id = id; Category out = categories.save(c); evictCatalog(); return out; }
 
     @DeleteMapping("/categories/{id}") public void deleteCat(@PathVariable Long id) {
 
@@ -369,14 +427,15 @@ public class AdminController {
             throw ApiException.bad("Danh mục đang có sản phẩm, không thể xoá");
 
         categories.delete(c);
+        evictCatalog();
 
     }
 
 
 
-    @PostMapping("/brands") public Brand createBrand(@RequestBody Brand b) { b.id = null; return brands.save(b); }
+    @PostMapping("/brands") public Brand createBrand(@RequestBody Brand b) { b.id = null; Brand out = brands.save(b); evictCatalog(); return out; }
 
-    @PutMapping("/brands/{id}") public Brand updateBrand(@PathVariable Long id, @RequestBody Brand b) { b.id = id; return brands.save(b); }
+    @PutMapping("/brands/{id}") public Brand updateBrand(@PathVariable Long id, @RequestBody Brand b) { b.id = id; Brand out = brands.save(b); evictCatalog(); return out; }
 
     @DeleteMapping("/brands/{id}") public void deleteBrand(@PathVariable Long id) {
 
@@ -385,6 +444,7 @@ public class AdminController {
             throw ApiException.bad("Thương hiệu đang có sản phẩm, không thể xoá");
 
         brands.deleteById(id);
+        evictCatalog();
 
     }
 
@@ -508,8 +568,15 @@ public class AdminController {
 
 
     @PostMapping("/orders/{id}/mark-paid")
-
-    public CustomerOrder markPaid(@PathVariable Long id) { return orderService.pay(orders.findById(id).orElseThrow()); }
+    public CustomerOrder markPaid(@PathVariable Long id) {
+        CustomerOrder paid = orderService.pay(orders.findById(id).orElseThrow());
+        if (paid.paymentStatus == Enums.PaymentStatus.PAID) {
+            String prov = paid.paymentMethod == null ? "ADMIN" : paid.paymentMethod.name();
+            if (mail != null) mail.paymentConfirmed(paid, prov, paid.transactionRef);
+            events.publishEvent(new com.ares.shop.service.OrderEvents.PaymentConfirmed(paid, prov, paid.transactionRef));
+        }
+        return paid;
+    }
 
 
 
@@ -687,11 +754,11 @@ public class AdminController {
 
     @GetMapping("/promotions") public List<Promotion> promos() { return promos.findAll(Sort.by("id").descending()); }
 
-    @PostMapping("/promotions") public Promotion createPromo(@RequestBody Promotion p) { p.id = null; return promos.save(checkPromo(p)); }
+    @PostMapping("/promotions") public Promotion createPromo(@RequestBody Promotion p) { p.id = null; Promotion out = promos.save(checkPromo(p)); evictCatalog(); return out; }
 
-    @PutMapping("/promotions/{id}") public Promotion updatePromo(@PathVariable Long id, @RequestBody Promotion p) { p.id = id; return promos.save(checkPromo(p)); }
+    @PutMapping("/promotions/{id}") public Promotion updatePromo(@PathVariable Long id, @RequestBody Promotion p) { p.id = id; Promotion out = promos.save(checkPromo(p)); evictCatalog(); return out; }
 
-    @DeleteMapping("/promotions/{id}") public void deletePromo(@PathVariable Long id) { promos.deleteById(id); }
+    @DeleteMapping("/promotions/{id}") public void deletePromo(@PathVariable Long id) { promos.deleteById(id); evictCatalog(); }
 
 
 
@@ -717,11 +784,11 @@ public class AdminController {
 
     @GetMapping("/flash-sales") public List<FlashSale> flashSales() { return flash.findAllByOrderByStartTimeDesc(); }
 
-    @PostMapping("/flash-sales") public FlashSale createFlash(@RequestBody FlashSale f) { f.id = null; return flash.save(checkFlash(f)); }
+    @PostMapping("/flash-sales") public FlashSale createFlash(@RequestBody FlashSale f) { f.id = null; FlashSale out = flash.save(checkFlash(f)); evictCatalog(); return out; }
 
-    @PutMapping("/flash-sales/{id}") public FlashSale updateFlash(@PathVariable Long id, @RequestBody FlashSale f) { f.id = id; return flash.save(checkFlash(f)); }
+    @PutMapping("/flash-sales/{id}") public FlashSale updateFlash(@PathVariable Long id, @RequestBody FlashSale f) { f.id = id; FlashSale out = flash.save(checkFlash(f)); evictCatalog(); return out; }
 
-    @DeleteMapping("/flash-sales/{id}") public void deleteFlash(@PathVariable Long id) { flash.deleteById(id); }
+    @DeleteMapping("/flash-sales/{id}") public void deleteFlash(@PathVariable Long id) { flash.deleteById(id); evictCatalog(); }
 
 
 
@@ -745,11 +812,11 @@ public class AdminController {
 
     @GetMapping("/banners") public List<Banner> banners() { return banners.findAllByOrderByPositionAscSortOrderAsc(); }
 
-    @PostMapping("/banners") public Banner createBanner(@RequestBody Banner b) { b.id = null; return banners.save(b); }
+    @PostMapping("/banners") public Banner createBanner(@RequestBody Banner b) { b.id = null; Banner out = banners.save(b); evictCatalog(); return out; }
 
-    @PutMapping("/banners/{id}") public Banner updateBanner(@PathVariable Long id, @RequestBody Banner b) { b.id = id; return banners.save(b); }
+    @PutMapping("/banners/{id}") public Banner updateBanner(@PathVariable Long id, @RequestBody Banner b) { b.id = id; Banner out = banners.save(b); evictCatalog(); return out; }
 
-    @DeleteMapping("/banners/{id}") public void deleteBanner(@PathVariable Long id) { banners.deleteById(id); }
+    @DeleteMapping("/banners/{id}") public void deleteBanner(@PathVariable Long id) { banners.deleteById(id); evictCatalog(); }
 
 
 

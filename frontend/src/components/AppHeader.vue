@@ -33,6 +33,7 @@
         <router-link to="/auctions" active-class="on">Đấu giá</router-link>
         <router-link to="/journal">Báo ARES</router-link>
         <router-link to="/promotions" active-class="on">Ưu đãi</router-link>
+        <router-link to="/about" active-class="on">Giới thiệu</router-link>
         <router-link to="/support" active-class="on">Hỗ trợ</router-link>
       </nav>
 
@@ -46,7 +47,7 @@
           <input
             ref="sInput"
             v-model="q"
-            placeholder="Tìm mẫu xe, thương hiệu... (Ctrl+K)"
+            placeholder="Tìm xe, hãng…"
             aria-label="Tìm kiếm"
             @input="suggest"
             @focus="sOpen = true"
@@ -103,14 +104,26 @@
           <span class="v1-cart-label">Giỏ ({{ cart.count }})</span>
         </router-link>
 
-        <!-- User avatar / profile -->
-        <div class="userwrap">
-          <router-link :to="auth.loggedIn ? '/account' : '/login'" class="v1-avatar" :title="auth.loggedIn ? auth.user?.fullName : 'Đăng nhập'">
-            <img v-if="auth.loggedIn && auth.user?.avatarUrl" :src="auth.user.avatarUrl" class="avatar-img" alt="" />
-            <template v-else-if="auth.loggedIn">{{ (auth.user?.fullName || '?').split(' ').pop()[0] }}</template>
-            <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg>
+        <!-- Direct Admin Quick Entry (1-click, no awkward hover required) -->
+        <router-link v-if="auth.isStaff" to="/admin" class="hdr-admin-pill v1-adm" title="Mở trang Quản trị">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          <span>Quản trị</span>
+        </router-link>
+
+        <!-- User avatar / profile menu (click to toggle + generous hover bridge) -->
+        <div class="userwrap" @mouseenter="openUserMenu" @mouseleave="closeUserMenuSoon">
+          <router-link v-if="!auth.loggedIn" to="/login" class="v1-avatar" title="Đăng nhập">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg>
           </router-link>
-          <div v-if="auth.loggedIn" class="umenu">
+          <button v-else type="button" class="v1-user-btn" :aria-expanded="uOpen" aria-haspopup="menu" @click.stop="toggleUserMenu">
+            <span class="v1-avatar">
+              <img v-if="auth.user?.avatarUrl" :src="auth.user.avatarUrl" class="avatar-img" alt="" />
+              <template v-else>{{ (auth.user?.fullName || '?').split(' ').pop()[0] }}</template>
+            </span>
+            <span class="v1-uname">{{ shortName }}</span>
+            <svg class="v1-caret" :class="{ up: uOpen }" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div v-if="auth.loggedIn" :class="['umenu', { open: uOpen }]" role="menu">
             <div class="umenu-head">
               <div class="umenu-avatar">
                 <img v-if="auth.user?.avatarUrl" :src="auth.user.avatarUrl" alt="" />
@@ -121,11 +134,11 @@
                 <small>{{ auth.user?.email }}</small>
               </div>
             </div>
-            <router-link to="/account">Tài khoản của tôi</router-link>
-            <router-link to="/garage">Garage sưu tầm</router-link>
-            <router-link to="/shelf-studio">Thiết kế Kệ Ảo</router-link>
-            <router-link to="/compare">So sánh xe ({{ prefs.compare.length }})</router-link>
-            <router-link v-if="auth.isStaff" to="/admin">Trang quản trị</router-link>
+            <router-link v-if="auth.isStaff" to="/admin" class="umenu-admin" @click="uOpen = false">🛡 Vào trang Quản trị</router-link>
+            <router-link to="/account" @click="uOpen = false">👤 Thông tin tài khoản &amp; Đơn mua</router-link>
+            <router-link to="/garage" @click="uOpen = false">🏎 Garage sưu tầm</router-link>
+            <router-link to="/shelf-studio" @click="uOpen = false">🗄 Thiết kế Kệ Ảo</router-link>
+            <router-link to="/compare" @click="uOpen = false">⚖ So sánh xe ({{ prefs.compare.length }})</router-link>
             <button @click="logout">Đăng xuất</button>
           </div>
         </div>
@@ -152,6 +165,7 @@
           <router-link to="/collections" active-class="on" @mouseenter="mega = ''">Bộ sưu tập</router-link>
           <router-link to="/auctions" active-class="on" @mouseenter="mega = ''">Đấu giá</router-link>
           <router-link to="/journal" @mouseenter="mega = ''">Báo ARES</router-link>
+          <router-link to="/about" active-class="on" @mouseenter="mega = ''">Giới thiệu</router-link>
           <router-link to="/support" active-class="on" @mouseenter="mega = ''">Hỗ trợ</router-link>
         </div>
         <div class="tools" @mouseenter="mega = ''">
@@ -198,13 +212,19 @@
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>
             <span><b class="cc">{{ cart.count }}</b><em> món</em></span>
           </router-link>
-          <div class="userwrap">
-            <router-link :to="auth.loggedIn ? '/account' : '/login'" class="avatar" :title="auth.loggedIn ? auth.user?.fullName : 'Đăng nhập'">
-              <img v-if="auth.loggedIn && auth.user?.avatarUrl" :src="auth.user.avatarUrl" class="avatar-img" alt="" />
-              <template v-else-if="auth.loggedIn">{{ (auth.user?.fullName || '?').split(' ').pop()[0] }}</template>
-              <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg>
+          <router-link v-if="auth.isStaff" to="/admin" class="hdr-admin-pill v2-adm" title="Mở trang Quản trị">Quản trị</router-link>
+          <div class="userwrap" @mouseenter="openUserMenu" @mouseleave="closeUserMenuSoon">
+            <router-link v-if="!auth.loggedIn" to="/login" class="avatar" title="Đăng nhập">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg>
             </router-link>
-            <div v-if="auth.loggedIn" class="umenu">
+            <button v-else type="button" class="v2-user-btn" :aria-expanded="uOpen" aria-haspopup="menu" @click.stop="toggleUserMenu">
+              <span class="avatar">
+                <img v-if="auth.user?.avatarUrl" :src="auth.user.avatarUrl" class="avatar-img" alt="" />
+                <template v-else>{{ (auth.user?.fullName || '?').split(' ').pop()[0] }}</template>
+              </span>
+              <svg class="v1-caret" :class="{ up: uOpen }" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div v-if="auth.loggedIn" :class="['umenu', { open: uOpen }]" role="menu">
               <div class="umenu-head">
                 <div class="umenu-avatar">
                   <img v-if="auth.user?.avatarUrl" :src="auth.user.avatarUrl" alt="" />
@@ -215,11 +235,11 @@
                   <small>{{ auth.user?.email }}</small>
                 </div>
               </div>
-              <router-link to="/account">Tài khoản của tôi</router-link>
-              <router-link to="/garage">Garage sưu tầm</router-link>
-              <router-link to="/shelf-studio">Thiết kế Kệ Ảo</router-link>
-              <router-link to="/compare">So sánh xe ({{ prefs.compare.length }})</router-link>
-              <router-link v-if="auth.isStaff" to="/admin">Trang quản trị</router-link>
+              <router-link v-if="auth.isStaff" to="/admin" class="umenu-admin" @click="uOpen = false">🛡 Vào trang Quản trị</router-link>
+              <router-link to="/account" @click="uOpen = false">👤 Thông tin tài khoản &amp; Đơn mua</router-link>
+              <router-link to="/garage" @click="uOpen = false">🏎 Garage sưu tầm</router-link>
+              <router-link to="/shelf-studio" @click="uOpen = false">🗄 Thiết kế Kệ Ảo</router-link>
+              <router-link to="/compare" @click="uOpen = false">⚖ So sánh xe ({{ prefs.compare.length }})</router-link>
               <button @click="logout">Đăng xuất</button>
             </div>
           </div>
@@ -328,37 +348,51 @@ const close = () => setTimeout(() => { if (!q.value.trim()) sOpen.value = false;
 const go = x => { sOpen.value = false; q.value = ''; sugg.value = []; router.push(`/products/${x.id}`) }
 const search = () => { if (hl.value >= 0 && sugg.value[hl.value]) return go(sugg.value[hl.value]); saveHist(q.value); sOpen.value = false; router.push({ path: '/products', query: q.value ? { q: q.value } : {} }); q.value = '' }
 
+const uOpen = ref(false)
+const shortName = computed(() => {
+  const parts = String(auth.user?.fullName || '').trim().split(/\s+/).filter(Boolean)
+  return parts.length ? parts[parts.length - 1] : 'Tài khoản'
+})
+let uHoverTimer = null
+const openUserMenu = () => { clearTimeout(uHoverTimer); if (auth.loggedIn) uOpen.value = true }
+const closeUserMenuSoon = () => { clearTimeout(uHoverTimer); uHoverTimer = setTimeout(() => { uOpen.value = false }, 260) }
+const toggleUserMenu = () => { clearTimeout(uHoverTimer); uOpen.value = !uOpen.value }
+
 const bell = ref(false), notes = ref([]), unread = ref(0)
 let poll
-const loadNotes = async () => { if (!auth.loggedIn) return; try { const r = await api.get('/account/notifications'); notes.value = r.data.items; unread.value = r.data.unread } catch {} }
-const toggleBell = () => { bell.value = !bell.value; if (bell.value) loadNotes() }
+const loadNotes = async (force = false) => { if (!auth.loggedIn) return; if (!force && document.hidden) return; try { const r = await api.get('/account/notifications'); notes.value = r.data.items; unread.value = r.data.unread } catch {} }
+const toggleBell = () => { bell.value = !bell.value; if (bell.value) loadNotes(true) }
 const readAll = async () => { await api.post('/account/notifications/read'); notes.value.forEach(n => (n.read = true)); unread.value = 0 }
 
 const hotkey = e => {
   if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))) {
     e.preventDefault(); sOpen.value = true; nextTick(() => sInput.value?.focus())
   }
-  if (e.key === 'Escape') { mega.value = ''; bell.value = false; if (sOpen.value) { sOpen.value = false; q.value = ''; sugg.value = [] } }
+  if (e.key === 'Escape') { mega.value = ''; bell.value = false; uOpen.value = false; if (sOpen.value) { sOpen.value = false; q.value = ''; sugg.value = [] } }
 }
-const outside = e => { if (bell.value && !e.target.closest('.bellwrap')) bell.value = false }
-watch(() => auth.loggedIn, v => { v ? loadNotes() : (notes.value = [], unread.value = 0) })
-watch(() => route.fullPath, () => { mega.value = ''; bell.value = false })
+const outside = e => {
+  if (bell.value && !e.target.closest('.bellwrap')) bell.value = false
+  if (uOpen.value && !e.target.closest('.userwrap')) uOpen.value = false
+}
+watch(() => auth.loggedIn, v => { v ? loadNotes(true) : (notes.value = [], unread.value = 0, uOpen.value = false) })
+watch(() => route.fullPath, () => { mega.value = ''; bell.value = false; uOpen.value = false })
 
 onMounted(() => {
   window.addEventListener('scroll', onScroll, { passive: true })
   document.addEventListener('keydown', hotkey)
   document.addEventListener('click', outside)
   onScroll()
-  loadNotes()
-  poll = setInterval(loadNotes, 30000)
+  loadNotes(true)
+  poll = setInterval(() => loadNotes(false), 30000)
 })
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
   document.removeEventListener('keydown', hotkey)
   document.removeEventListener('click', outside)
   clearInterval(poll)
+  clearTimeout(uHoverTimer)
 })
-const logout = () => { auth.logout(); router.push('/') }
+const logout = () => { uOpen.value = false; auth.logout(); router.push('/') }
 </script>
 
 <style scoped>
@@ -430,18 +464,24 @@ const logout = () => { auth.logout(); router.push('/') }
   align-items: center;
   justify-content: center;
   flex: 1 1 auto;
-  gap: clamp(10px, 1.5vw, 28px);
+  gap: clamp(6px, 0.72vw, 15px);
   height: 100%;
   min-width: 0;
+  overflow: hidden;
+  padding: 0 4px;
+}
+@media (max-width: 1560px) {
+  .v1-nav a:first-child { display: none; }
 }
 .v1-nav a {
   text-decoration: none;
-  font-size: clamp(0.84rem, 0.92vw, 0.95rem);
+  font-size: clamp(0.75rem, 0.8vw, 0.86rem);
   font-weight: 500;
   color: var(--text);
   padding: 8px 0;
   position: relative;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: color 0.15s ease;
 }
 .v1-nav a:hover {
@@ -466,7 +506,7 @@ const logout = () => { auth.logout(); router.push('/') }
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: clamp(8px, 1vw, 14px);
+  gap: clamp(5px, 0.65vw, 11px);
   min-width: 0;
 }
 .v1-search {
@@ -475,12 +515,15 @@ const logout = () => { auth.logout(); router.push('/') }
   align-items: center;
   background: var(--bg-2);
   border: 1px solid var(--border);
-  height: 38px;
-  flex: 0 1 clamp(110px, 12.5vw, 210px);
+  height: 34px;
+  flex: 0 1 clamp(96px, 8.5vw, 148px);
   width: auto;
-  min-width: 96px;
-  padding: 0 10px;
+  min-width: 88px;
+  padding: 0 8px;
   transition: border-color 0.15s ease, background 0.15s ease;
+}
+@media (max-width: 1580px) {
+  .v1-uname { display: none; }
 }
 .v1-search:focus-within {
   border-color: var(--primary);
@@ -647,13 +690,14 @@ const logout = () => { auth.logout(); router.push('/') }
 
 @media (max-width: 1380px) {
   .v1-hdr-wrap { padding: 0 14px; gap: 10px; }
-  .v1-nav { gap: 10px; }
-  .v1-nav a { font-size: 0.81rem; }
-  .v1-search { flex: 0 1 124px; min-width: 82px; padding: 0 8px; }
-  .v1-tools { gap: 7px; }
+  .v1-nav { gap: 8px; }
+  .v1-nav a { font-size: 0.77rem; }
+  .v1-search { flex: 0 1 112px; min-width: 84px; padding: 0 8px; }
+  .v1-tools { gap: 6px; }
+  .hdr-admin-pill { padding: 0 8px; font-size: .71rem; height: 28px; }
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1120px) {
   .v1-nav { display: none; }
   .v1-burger { display: flex; }
   .v1-search { width: 170px; }
@@ -662,13 +706,14 @@ const logout = () => { auth.logout(); router.push('/') }
 /* ===================== GIAO DIỆN 2.0 (ORIGINAL STYLES) ===================== */
 .hdr { position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding: 14px 0 0; pointer-events: none; transition: background .25s; }
 .hdr.scrolled:not(.dark) { background: linear-gradient(#fff 70%, rgba(255,255,255,0)); }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 16px; pointer-events: auto; }
+.wrap { max-width: 1360px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 12px; pointer-events: auto; }
 .logo { display: flex; align-items: center; gap: 6px; flex-shrink: 0; color: #4a4a4f; font-family: var(--head); font-size: 1.05rem; transition: color .25s; }
 .logo img { height: 34px; } .logo b { color: var(--bronze); font-weight: 700; }
 .dark .logo { color: #fff; } .dark .logo b { color: #e0b878; }
-.pill { flex: 1; display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 6px 0 10px; border-radius: 10px; background: var(--bronze); box-shadow: 0 10px 24px -10px rgba(111,79,34,.55); }
-.menu { display: flex; align-items: center; height: 100%; }
-.menu a { position: relative; color: #fff; font-weight: 500; font-size: .88rem; padding: 0 14px; height: 100%; display: flex; align-items: center; white-space: nowrap; opacity: .92; }
+.pill { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 0 6px 0 10px; border-radius: 10px; background: var(--bronze); box-shadow: 0 10px 24px -10px rgba(111,79,34,.55); }
+.menu { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; height: 100%; overflow-x: auto; scrollbar-width: none; }
+.menu::-webkit-scrollbar { display: none; }
+.menu a { position: relative; color: #fff; font-weight: 500; font-size: clamp(.78rem, .86vw, .88rem); padding: 0 clamp(7px, .8vw, 12px); height: 100%; display: flex; align-items: center; white-space: nowrap; flex-shrink: 0; opacity: .92; }
 .menu a:hover { opacity: 1; background: rgba(0,0,0,.08); color: #fff; }
 .menu a.on { opacity: 1; font-weight: 700; }
 .menu a.on::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 6px; height: 2px; border-radius: 2px; background: #f7d9a8; }
@@ -685,12 +730,26 @@ const logout = () => { auth.logout(); router.push('/') }
 .cartpill .cc { font-size: 1.05rem; font-weight: 900; }
 .cartpill:hover { background: rgba(0,0,0,.3); color: #fff; }
 .userwrap { position: relative; }
-.avatar { width: 34px; height: 34px; border-radius: 50%; background: #f4ebdd; color: var(--bronze-3); display: flex; align-items: center; justify-content: center; font-weight: 800; margin-left: 4px; overflow: hidden; border: 2px solid transparent; transition: border-color .2s; }
+.hdr-admin-pill { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px; border-radius: 99px; font-size: .72rem; font-weight: 700; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
+.hdr-admin-pill.v1-adm { background: var(--bronze-soft); color: var(--primary); border: 1px solid var(--primary); }
+.hdr-admin-pill.v1-adm:hover { background: var(--primary); color: #fff; }
+.hdr-admin-pill.v2-adm { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.35); }
+.hdr-admin-pill.v2-adm:hover { background: #111; color: #fff; }
+.v1-user-btn, .v2-user-btn { display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px 2px 2px; border-radius: 99px; border: 1px solid var(--border); background: var(--bg-2); color: var(--text); cursor: pointer; font: 600 .8rem inherit; transition: border-color .15s ease, background .15s ease; }
+.v2-user-btn { border-color: rgba(255,255,255,.25); background: rgba(0,0,0,.22); color: #fff; padding: 2px 6px 2px 2px; }
+.v2-user-btn .avatar { margin-left: 0; }
+.v1-user-btn:hover { border-color: var(--primary); }
+.v1-uname { max-width: 82px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v1-caret { transition: transform .18s ease; opacity: .75; }
+.v1-caret.up { transform: rotate(180deg); }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: #f4ebdd; color: var(--bronze-3); display: flex; align-items: center; justify-content: center; font-weight: 800; overflow: hidden; border: 2px solid transparent; transition: border-color .2s; }
 .avatar:hover { border-color: var(--accent); }
 .avatar-img { width: 100%; height: 100%; object-fit: cover; }
-.umenu { display: none; position: absolute; right: 0; top: 40px; width: 240px; background: #fff; border-radius: 12px; box-shadow: 0 20px 40px -12px rgba(0,0,0,.3); padding: 12px; border: 1px solid var(--border); z-index: 100; }
-.userwrap:hover .umenu { display: flex; flex-direction: column; }
-.umenu::before { content: ''; position: absolute; top: -10px; left: 0; right: 0; height: 10px; }
+.umenu { display: none; position: absolute; right: 0; top: calc(100% + 6px); width: 256px; background: var(--surface, #fff); border-radius: 12px; box-shadow: 0 20px 40px -12px rgba(0,0,0,.3); padding: 12px; border: 1px solid var(--border); z-index: 120; }
+.umenu.open, .userwrap:hover .umenu { display: flex; flex-direction: column; }
+.umenu::before { content: ''; position: absolute; top: -14px; left: 0; right: 0; height: 14px; }
+.umenu-admin { background: var(--bronze-soft); color: var(--primary) !important; font-weight: 700 !important; border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent); margin-bottom: 4px; }
+.umenu-admin:hover { background: var(--primary) !important; color: #fff !important; }
 .umenu-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 .umenu-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--bronze-soft); color: var(--bronze-3); display: flex; align-items: center; justify-content: center; font-weight: 800; overflow: hidden; flex-shrink: 0; border: 1.5px solid var(--border); }
 .umenu-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -707,7 +766,7 @@ const logout = () => { auth.logout(); router.push('/') }
 .mtile span { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px 10px 8px; background: linear-gradient(transparent, rgba(0,0,0,.6)); color: #fff; font-family: var(--head); font-weight: 600; }
 .mall { border-radius: 8px; background: var(--bronze-3); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-family: var(--head); font-weight: 600; }
 .mall:hover { background: #5a3f19; color: #fff; }
-.sugg, .panel { position: absolute; top: 42px; right: 0; width: 380px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 24px 48px -12px rgba(0,0,0,.3); z-index: 70; }
+.sugg, .panel { position: absolute; top: 42px; right: 0; width: 380px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 24px 48px -12px rgba(0,0,0,.35); z-index: 70; }
 .sugg { padding: 8px; }
 .si { display: flex; gap: 12px; align-items: center; padding: 8px; border-radius: 8px; color: var(--text); }
 .si:hover, .si.hl { background: var(--bg-2); color: var(--text); }
@@ -718,10 +777,10 @@ const logout = () => { auth.logout(); router.push('/') }
 .all { width: 100%; background: none; border: none; border-top: 1px solid var(--border); color: var(--bronze); padding: 12px; margin-top: 4px; cursor: pointer; font: 600 .85rem inherit; font-family: inherit; }
 .bellwrap { position: relative; }
 .panel { right: -110px; max-height: 480px; overflow-y: auto; }
-.ph { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: #fff; }
+.ph { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); color: var(--text); }
 .lnk { background: none; border: none; color: var(--bronze); font: 600 .8rem inherit; font-family: inherit; cursor: pointer; }
 .ni { display: block; padding: 14px 18px; border-bottom: 1px solid var(--border); color: var(--text); }
-.ni:hover { background: #fafafa; color: var(--text); } .ni.unread { background: var(--bronze-soft); }
+.ni:hover { background: var(--bg-2); color: var(--text); } .ni.unread { background: var(--bronze-soft); }
 .ni b { display: block; font-size: .9rem; margin: 4px 0 2px; } .ni p { color: var(--text-2); font-size: .84rem; } .ni small { color: var(--muted); font-size: .74rem; }
 .kind { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--bronze); } .kind.AUCTION { color: #c62828; }
 .burger { display: none; width: 44px; height: 44px; margin-left: -10px; border: none; background: none; cursor: pointer; flex-direction: column; justify-content: center; align-items: center; gap: 5px; color: inherit; }

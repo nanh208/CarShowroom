@@ -3,11 +3,15 @@ package com.ares.shop.web;
 import com.ares.shop.model.*;
 import com.ares.shop.repo.*;
 import com.ares.shop.service.OrderService;
+import com.ares.shop.service.PublicCatalogCacheService;
 import jakarta.persistence.criteria.Predicate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -16,11 +20,16 @@ public class CatalogController {
     private final ProductRepo products; private final BrandRepo brands; private final PromotionRepo promos; private final OrderService orderService;
     private final CategoryRepo categories; private final VariantRepo variants; private final FlashSaleRepo flash; private final BannerRepo banners; private final OrderRepo orders;
     private final PriceHistoryRepo priceHistory;
+    @Autowired(required = false) private PublicCatalogCacheService cache;
 
     public CatalogController(ProductRepo products, BrandRepo brands, PromotionRepo promos, OrderService orderService, CategoryRepo categories,
                              VariantRepo variants, FlashSaleRepo flash, BannerRepo banners, OrderRepo orders, PriceHistoryRepo priceHistory) {
         this.products = products; this.brands = brands; this.promos = promos; this.orderService = orderService; this.categories = categories;
         this.variants = variants; this.flash = flash; this.banners = banners; this.orders = orders; this.priceHistory = priceHistory;
+    }
+
+    private <T> T cached(String key, Duration ttl, java.util.function.Supplier<T> loader) {
+        return cache == null ? loader.get() : cache.getOrLoad(key, ttl, loader);
     }
 
     public record Filter(String q, Long brandId, String type, String grp, Long minPrice, Long maxPrice, String scale, Integer age,
@@ -77,12 +86,17 @@ public class CatalogController {
                               @RequestParam(required = false) Double minRating,
                               @RequestParam(required = false) Boolean inStock, @RequestParam(required = false) String sort,
                               @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size) {
-        return products.findAll(filter(new Filter(q, brandId, type, grp, minPrice, maxPrice, scale, age, minRating, inStock), true),
-                PageRequest.of(page, Math.min(size, 60), sort(sort)));
+        int clampedSize = Math.min(size, 60);
+        String key = "products:list:" + q + "|" + brandId + "|" + type + "|" + grp + "|" + minPrice + "|" + maxPrice
+                + "|" + scale + "|" + age + "|" + minRating + "|" + inStock + "|" + sort + "|" + page + "|" + clampedSize;
+        return cached(key, Duration.ofSeconds(30), () ->
+                products.findAll(filter(new Filter(q, brandId, type, grp, minPrice, maxPrice, scale, age, minRating, inStock), true),
+                        PageRequest.of(page, clampedSize, sort(sort))));
     }
 
     /** Gợi ý tìm kiếm (autocomplete). */
     @GetMapping("/products/suggest")
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> suggest(@RequestParam String q) {
         if (q == null || q.isBlank()) return List.of();
         return products.findAll(filter(new Filter(q, null, null, null, null, null, null, null, null, null), true), PageRequest.of(0, 6, sort("bestseller")))
@@ -92,32 +106,37 @@ public class CatalogController {
 
     @GetMapping("/products/home")
     public Map<String, Object> home() {
-        return Map.of("bestsellers", products.findTop8ByActiveTrueOrderBySoldDesc(),
-                "newArrivals", products.findTop8ByActiveTrueAndIsNewTrueOrderByCreatedAtDesc(),
-                "brands", brands.findAll(Sort.by("name")),
-                "promotions", promos.findByActiveTrue().stream().filter(Promotion::isValidNow).filter(x -> x.isPublic).toList());
+        return cached("products:home", Duration.ofSeconds(30), () ->
+                Map.of("bestsellers", products.findTop8ByActiveTrueOrderBySoldDesc(),
+                        "newArrivals", products.findTop8ByActiveTrueAndIsNewTrueOrderByCreatedAtDesc(),
+                        "brands", brands.findAll(Sort.by("name")),
+                        "promotions", promos.findByActiveTrue().stream().filter(Promotion::isValidNow).filter(x -> x.isPublic).toList()));
     }
 
     @GetMapping("/products/{id}")
     public Map<String, Object> detail(@PathVariable Long id) {
-        Product p = products.findById(id).filter(x -> x.active).orElseThrow(() -> ApiException.notFound("Không tìm thấy sản phẩm"));
-        List<Product> related = p.brand == null ? List.of() : products.findTop4ByBrandIdAndIdNotAndActiveTrue(p.brand.id, p.id);
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("product", p); m.put("related", related);
-        m.put("variants", variants.findByProductIdOrderByIdAsc(id).stream().filter(v -> v.active).toList());
-        m.put("flash", flash.findByProductId(id).stream().filter(FlashSale::isLive).toList());
-        return m;
+        return cached("products:detail:" + id, Duration.ofSeconds(20), () -> {
+            Product p = products.findById(id).filter(x -> x.active).orElseThrow(() -> ApiException.notFound("Không tìm thấy sản phẩm"));
+            List<Product> related = p.brand == null ? List.of() : products.findTop4ByBrandIdAndIdNotAndActiveTrue(p.brand.id, p.id);
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("product", p); m.put("related", related);
+            m.put("variants", variants.findByProductIdOrderByIdAsc(id).stream().filter(v -> v.active).toList());
+            m.put("flash", flash.findByProductId(id).stream().filter(FlashSale::isLive).toList());
+            return m;
+        });
     }
 
-    @GetMapping("/brands") public List<Brand> brands() { return brands.findAll(Sort.by("name")); }
-    @GetMapping("/categories") public List<Category> categories() { return categories.findAllByOrderBySortOrderAsc(); }
+    @GetMapping("/brands") public List<Brand> brands() { return cached("catalog:brands", Duration.ofSeconds(60), () -> brands.findAll(Sort.by("name"))); }
+    @GetMapping("/categories") public List<Category> categories() { return cached("catalog:categories", Duration.ofSeconds(60), () -> categories.findAllByOrderBySortOrderAsc()); }
 
     @GetMapping("/options")
     public Map<String, Object> options() {
-        var scales = products.findAll().stream().map(p -> p.scale).filter(Objects::nonNull).distinct().sorted(Comparator.comparingInt(CatalogController::scaleN)).toList();
-        return Map.of("scales", scales, "ages", List.of(3, 6, 8, 14), "freeShipFrom", OrderService.FREE_SHIP_FROM,
-                "pointValue", OrderService.POINT_VALUE, "earnPer", OrderService.EARN_PER, "installmentMin", OrderService.INSTALLMENT_MIN,
-                "cities", cities());
+        return cached("catalog:options", Duration.ofSeconds(60), () -> {
+            var scales = products.findDistinctActiveScales().stream().sorted(Comparator.comparingInt(CatalogController::scaleN)).toList();
+            return Map.of("scales", scales, "ages", List.of(3, 6, 8, 14), "freeShipFrom", OrderService.FREE_SHIP_FROM,
+                    "pointValue", OrderService.POINT_VALUE, "earnPer", OrderService.EARN_PER, "installmentMin", OrderService.INSTALLMENT_MIN,
+                    "cities", cities());
+        });
     }
 
     static int scaleN(String s) { try { return -Integer.parseInt(s.substring(s.indexOf(':') + 1)); } catch (Exception e) { return 0; } }
@@ -136,7 +155,7 @@ public class CatalogController {
     }
 
     @GetMapping("/promotions")
-    public List<Promotion> promotions() { return promos.findByActiveTrue().stream().filter(Promotion::isValidNow).filter(x -> x.isPublic).toList(); }
+    public List<Promotion> promotions() { return cached("catalog:promotions", Duration.ofSeconds(30), () -> promos.findByActiveTrue().stream().filter(Promotion::isValidNow).filter(x -> x.isPublic).toList()); }
 
     public record PromoCheck(String code, long subtotal) {}
 
@@ -149,20 +168,36 @@ public class CatalogController {
     /** Flash sale đang chạy / sắp diễn ra, kèm thông tin sản phẩm. */
     @GetMapping("/flash-sales")
     public List<Map<String, Object>> flashSales() {
-        var now = LocalDateTime.now();
-        return flash.findAllByOrderByStartTimeDesc().stream().filter(f -> f.active && f.endTime.isAfter(now) && f.startTime.isBefore(now.plusDays(1)))
-                .map(f -> products.findById(f.productId).filter(x -> x.active).map(p -> {
-                    Map<String, Object> m = new LinkedHashMap<>();
-                    m.put("flash", f); m.put("product", p); m.put("live", f.isLive()); return m;
-                }).orElse(null)).filter(Objects::nonNull).toList();
+        return cached("catalog:flash", Duration.ofSeconds(15), () -> {
+            var now = LocalDateTime.now();
+            var list = flash.findAllByOrderByStartTimeDesc().stream()
+                    .filter(f -> f.active && f.endTime.isAfter(now) && f.startTime.isBefore(now.plusDays(1)))
+                    .toList();
+            if (list.isEmpty()) return List.of();
+            Map<Long, Product> prodMap = new HashMap<>();
+            products.findAllById(list.stream().map(f -> f.productId).filter(Objects::nonNull).distinct().toList())
+                    .forEach(p -> { if (p.active) prodMap.put(p.id, p); });
+            return list.stream().map(f -> {
+                Product p = prodMap.get(f.productId);
+                if (p == null) return null;
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("flash", f); m.put("product", p); m.put("live", f.isLive());
+                return m;
+            }).filter(Objects::nonNull).toList();
+        });
     }
 
     @GetMapping("/banners")
-    public List<Banner> banners() { var n = LocalDateTime.now();
-        return banners.findByActiveTrueOrderBySortOrderAsc().stream().filter(b -> (b.startAt == null || !n.isBefore(b.startAt)) && (b.endAt == null || n.isBefore(b.endAt))).toList(); }
+    public List<Banner> banners() {
+        return cached("catalog:banners", Duration.ofSeconds(60), () -> {
+            var n = LocalDateTime.now();
+            return banners.findByActiveTrueOrderBySortOrderAsc().stream().filter(b -> (b.startAt == null || !n.isBefore(b.startAt)) && (b.endAt == null || n.isBefore(b.endAt))).toList();
+        });
+    }
 
     /** Tra cứu bảo hành theo mã đơn + số điện thoại. */
     @GetMapping("/warranty")
+    @Transactional(readOnly = true)
     public Map<String, Object> warranty(@RequestParam String code, @RequestParam String phone) {
         CustomerOrder o = orders.findByCode(code.trim().toUpperCase()).filter(x -> x.phone != null && x.phone.replaceAll("\\D", "").endsWith(phone.replaceAll("\\D", "").replaceFirst("^0", "")))
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy đơn hàng khớp mã và số điện thoại"));

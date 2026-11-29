@@ -3,6 +3,7 @@ package com.ares.shop.web;
 import com.ares.shop.model.*;
 import com.ares.shop.repo.*;
 import com.ares.shop.service.AuctionService;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -11,6 +12,7 @@ import java.util.*;
 @RestController
 public class AuctionController {
     private final AuctionRepo auctions; private final BidRepo bids; private final AuctionService service; private final AuctionProxyBidRepo proxies;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.PublicCatalogCacheService cache;
 
     public AuctionController(AuctionRepo auctions, BidRepo bids, AuctionService service, AuctionProxyBidRepo proxies) {
         this.auctions = auctions; this.bids = bids; this.service = service; this.proxies = proxies;
@@ -18,12 +20,14 @@ public class AuctionController {
 
     @GetMapping("/api/auctions")
     public List<Auction> list() {
-        return auctions.findAllByOrderByEndTimeAsc().stream().filter(a -> !a.cancelled)
+        java.util.function.Supplier<List<Auction>> loader = () -> auctions.findAllByOrderByEndTimeAsc().stream().filter(a -> !a.cancelled)
                 .sorted(Comparator.comparing((Auction a) -> a.getStatus().ordinal() == 1 ? 0 : a.getStatus().ordinal() == 0 ? 1 : 2))
                 .toList();
+        return cache == null ? loader.get() : cache.getOrLoad("auctions:list", java.time.Duration.ofSeconds(10), loader);
     }
 
     @GetMapping("/api/auctions/{id}")
+    @Transactional
     public Map<String, Object> detail(@PathVariable Long id) {
         Auction a = auctions.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy phiên đấu giá"));
         if (a.getStatus() == Enums.AuctionStatus.ENDED && !a.finalized) a = service.finalizeOne(a);
@@ -42,7 +46,11 @@ public class AuctionController {
     public record BidReq(long amount) {}
 
     @PostMapping("/api/auctions/{id}/bids")
-    public Bid bid(@PathVariable Long id, @RequestBody BidReq r) { return service.placeBid(id, Current.user(), r.amount()); }
+    public Bid bid(@PathVariable Long id, @RequestBody BidReq r) {
+        Bid b = service.placeBid(id, Current.user(), r.amount());
+        if (cache != null) cache.evictPrefix("auctions:");
+        return b;
+    }
 
     @PostMapping("/api/auctions/{id}/auto-bid")
     public Map<String, Object> setAutoBid(@PathVariable Long id, @RequestBody BidReq r) {

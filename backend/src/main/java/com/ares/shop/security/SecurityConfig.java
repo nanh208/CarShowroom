@@ -48,7 +48,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/promotions/check").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/admin/permissions").hasAnyRole("ADMIN", "STAFF")
                 .requestMatchers("/api/admin/permissions/**", "/api/admin/jobs/**", "/api/admin/appearance/**", "/api/admin/media-layout/**",
-                                 "/api/admin/staff", "/api/admin/staff/**", "/api/admin/reports/**", "/api/admin/audit").hasRole("ADMIN")
+                                 "/api/admin/staff", "/api/admin/staff/**", "/api/admin/reports/**", "/api/admin/audit", "/api/admin/bots/**").hasRole("ADMIN")
                 .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "STAFF")
                 .anyRequest().authenticated())
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
@@ -61,7 +61,9 @@ public class SecurityConfig {
         origins.add(frontend);
         if ("http://localhost:5173".equals(frontend)) {
             origins.addAll(List.of("http://localhost:4173", "http://localhost:5174",
-                    "http://localhost:5176", "http://localhost:5177"));
+                    "http://localhost:5176", "http://localhost:5177",
+                    "http://127.0.0.1:5173", "http://127.0.0.1:4173",
+                    "http://127.0.0.1:5174", "http://127.0.0.1:5176", "http://127.0.0.1:5177"));
         }
         Arrays.stream(extraOrigins.split(",")).map(String::trim)
                 .filter(origin -> !origin.isEmpty() && !"*".equals(origin)).forEach(origins::add);
