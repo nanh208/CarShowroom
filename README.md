@@ -1,117 +1,177 @@
 # ARES Toys — Cửa hàng Xe Mô Hình & RC Đa Kênh
 
-Website thương mại điện tử và điều hành bán lẻ **xe đồ chơi**: xe mô hình die-cast, xe RC, xe trưng bày, bộ kit và phụ kiện RC (pin, tay khiển, bánh xe), kèm **đấu giá hàng hiếm**, **cổng thanh toán đối soát thật**, **đăng nhập Google/Facebook**, **thông báo Gmail SMTP**, và **Bot Đa Kênh (Zalo cá nhân QR · Telegram · Discord)**.
+Website thương mại điện tử và điều hành bán lẻ **xe đồ chơi**: xe mô hình die-cast, xe RC, xe trưng bày, bộ kit và phụ kiện RC (pin, tay khiển, bánh xe), kèm **đấu giá hàng hiếm**, **thanh toán qua cổng Sandbox / VietQR đối soát thật**, **đăng nhập Google / Facebook**, **thông báo Email HTML qua Gmail SMTP**, và **Bot Đa Kênh (Zalo cá nhân QR · Telegram · Discord)**.
+
+> **Nhánh Git chứa mã nguồn mới nhất:** `feature/model-car-shop`  
+> Link trực tiếp trên GitHub: **https://github.com/nanh208/CarShowroom/tree/feature/model-car-shop**
 
 ---
 
 ## 1. Cấu trúc dự án
 
-| Thư mục | Công nghệ | Vai trò |
+| Thư mục / Tệp | Công nghệ | Vai trò |
 |---|---|---|
-| `backend/` | Java 21, Spring Boot 3.3, Spring Security + JWT, Spring Data JPA, H2 / MySQL / SQL Server | REST API, thanh toán, OAuth2, Gmail SMTP, cache catalog, Bot Hub (`BotCommandRouter` + `OmnichannelDispatcher`) |
-| `frontend/` | Vue 3, Vite, Vue Router, Pinia, Axios | Giao diện cửa hàng (v1/v2 + chủ đề lễ hội) và khu quản trị `/admin` (`ADMIN` / `STAFF`) |
+| `backend/` | Java 21, Spring Boot 3.3, Spring Security + JWT, Spring Data JPA, SQL Server / H2 / MySQL | REST API, cổng thanh toán & đối soát, OAuth2, Gmail SMTP, cache catalog, Bot Hub (`BotCommandRouter` + `OmnichannelDispatcher`) |
+| `frontend/` | Vue 3, Vite, Vue Router, Pinia, Axios | Giao diện cửa hàng (v1/v2 + chủ đề lễ hội) & khu quản trị `/admin` (`ADMIN` / `STAFF`) |
 | `zalo-qr-bridge/` | Node 18+, `zca-js` | Cầu nối đăng nhập Zalo cá nhân bằng mã QR (`127.0.0.1:8787`) cho Bot Hub |
-| `database/` | SQL Server (`05_schema_mssql.sql`, `06_seed_mssql.sql`) | Schema & dữ liệu seed cho SQL Server |
-| `docs/` | Markdown | Tài liệu chi tiết thanh toán, OAuth/Gmail và Bot Đa Kênh |
+| `database/` | SQL Server (`05_schema_mssql.sql`, `06_seed_mssql.sql`) | Schema & dữ liệu seed cho Microsoft SQL Server |
+| `scripts/` | PowerShell | `Start-PaymentSandbox.ps1`, `Backup-Mssql.ps1`, `Restart-Mssql.ps1` |
+| `RUN_ALL.bat`, `RUN_BACKEND.bat`, `RUN_FRONTEND.bat` | Windows Batch | Khởi động nhanh backend (`8080`) và frontend (`5173`) |
+| `docs/` | Markdown | Hướng dẫn chi tiết Payment Sandbox, OAuth/Gmail và Bot Đa Kênh |
 
 ---
 
-## 2. Chạy nhanh trên máy local
+## 2. Chuẩn bị file cấu hình & Khởi chạy hệ thống
 
 Yêu cầu: **JDK 21**, **Maven 3.9+**, **Node 18+**.
 
+### Bước 1: Tạo các tệp `.env.*` (không commit lên Git)
+Trong thư mục gốc repo, sao chép từ các file `.example`:
+- **Database SQL Server**: chép `.env.mssql.example` → `.env.mssql`, điền `MSSQL_URL`, `MSSQL_USERNAME`, `MSSQL_PASSWORD`.
+- **Google, Facebook, Gmail SMTP & Bot**: chép `.env.integrations.example` → `.env.integrations`.
+- **Cổng thanh toán Sandbox**: chép `.env.payment.sandbox.example` → `.env.payment.sandbox`.
+
+### Bước 2: Chạy các dịch vụ
+
+#### Cách A — Chạy nhanh trên Windows
+- Chạy `RUN_ALL.bat` (mở đồng thời backend `http://localhost:8080` và frontend `http://localhost:5173`), **hoặc** chạy cùng kiểm tra thanh toán bằng `powershell -File scripts/Start-PaymentSandbox.ps1`.
+- Nếu dùng **Bot Zalo bằng tài khoản Zalo cá nhân QR**, mở thêm terminal chạy cầu nối QR:
 ```bash
-# 1. Backend (http://localhost:8080)
-cd backend
-mvn spring-boot:run
-
-# 2. Frontend (http://localhost:5173) — Vite proxy /api và /uploads -> 8080
-cd frontend
-npm install
-npm run dev
-
-# 3. Zalo QR Bridge (tuỳ chọn, chỉ cần nếu dùng Bot Zalo tài khoản cá nhân QR tại 127.0.0.1:8787)
 cd zalo-qr-bridge
 npm install
 npm start
 ```
 
-> Lưu ý: Mặc định backend dùng H2 khi chạy test (`application-test.properties`), hoặc dùng SQL Server / MySQL qua biến môi trường hoặc file `.env.mssql` / `.env.integrations` / `.env.payment.sandbox` (các file `.env.*` đều đã được `.gitignore`).
+#### Cách B — Chạy thủ công từng phần
+```bash
+# 1. Backend (http://localhost:8080)
+cd backend
+mvn spring-boot:run
 
-### Tài khoản & Voucher mặc định (dữ liệu seed)
+# 2. Frontend (http://localhost:5173 — Vite proxy /api và /uploads -> 8080)
+cd frontend
+npm install
+npm run dev
 
-| Vai trò | Email | Mật khẩu |
-|---|---|---|
-| Admin | `admin@ares.vn` | `admin123` |
-| Nhân viên (`STAFF`) | `staff@ares.vn` | `staff123` |
-| Khách hàng (có điểm & đơn mẫu) | `khach@ares.vn` | `123456` |
-| Khách hàng 2 | `tran.binh@ares.vn` | `123456` |
+# 3. Zalo QR Bridge (127.0.0.1:8787 — tuỳ chọn cho Bot Zalo QR)
+cd zalo-qr-bridge
+npm install
+npm start
+```
 
-Voucher mẫu: `CHAOBAN` (giảm 10%, tối đa 100k), `GIAM50K` (giảm 50k đơn từ 500k), `FREESHIP` (miễn phí vận chuyển), `RCFAN` (ưu đãi xe RC).
-
----
-
-## 3. Tính năng chính
-
-### Dành cho Khách hàng
-- **Tài khoản & Bảo mật**: Đăng ký/đăng nhập Email, **Google OAuth2 (PKCE)**, **Facebook Login**, xác thực 2 bước TOTP, sổ địa chỉ, thu hồi JWT theo `tokenVersion`, giới hạn tốc độ đăng nhập/quên mật khẩu (`AuthRateLimitFilter`).
-- **Mua sắm & Tìm kiếm**: Lọc đa tiêu chí (danh mục, hãng, tỷ lệ, độ tuổi, khoảng giá, đánh giá, tồn kho), sắp xếp, phân trang, biến thể sản phẩm, gợi ý tìm kiếm, so sánh xe, yêu thích, đã xem gần đây.
-- **Ưu đãi & Săn hàng**: Flash Sale đếm ngược, Combo, Thẻ quà tặng, Đặt trước (`PreOrder`), cảnh báo giảm giá / có hàng lại (`WatchAlert`, `StockNotify`), điểm thưởng & thẻ hạng VIP (`Đồng`, `Bạc`, `Vàng`, `Titan`).
-- **Đấu giá & Cộng đồng**: Đấu giá hàng hiếm theo thời gian thực (chống bắn tỉa, tự chốt phiên, proxy bid), Garage sưu tầm & Kệ trưng bày ảo (`/garage`, `/shelf-studio`), Sàn giao lưu & ký gửi (`/trade`), Lắp ráp RC (`/rc-builder`), Xưởng dịch vụ (`/workshop`), Tạp chí ARES (`/journal`), Nhiệm vụ cộng đồng (`/community`).
-- **Thanh toán đa cổng**: COD, VietQR (SePay / payOS / Casso), ZaloPay Sandbox, OnePAY Sandbox, MoMo, VNPay, Trả góp 0% (3/6/12 tháng cho đơn từ 3 triệu), tự động đối soát server-to-server (`GatewayReconciliationService`).
-- **Trợ lý AI & Theo dõi đơn**: Chat AI tư vấn xe (`BotController`, `AiConsultantService`), tra cứu đơn hàng timeline (`/track`), đổi trả/hoàn tiền 7 ngày, in hoá đơn, **thông báo Email HTML qua Gmail SMTP** và **Bot Đa Kênh (Zalo · Telegram · Discord)**.
-
-### Dành cho Quản trị (`/admin`)
-- **Tổng quan & Phân tích**: Doanh thu, biểu đồ, sản lượng Online & POS tại quầy (`/admin/pos`, `/admin/sales-channels`), dự báo & rủi ro COD (`/admin/intelligence`).
-- **Vận hành & Kho**: Sản phẩm, biến thể, thư viện media, danh mục & hãng, đa kho & nhập hàng gợi ý (`AdminPurchasing`), đơn hàng (`PENDING → CONFIRMED → SHIPPING → COMPLETED`, đánh dấu thu tiền, in phiếu đóng gói & nhãn vận chuyển), đổi trả/hoàn tiền.
-- **Chăm sóc & Cộng đồng**: Kiểm duyệt đánh giá, hỏi đáp, phiếu hỗ trợ, Live Chat, Trợ lý ảo (`AdminChatbot`), **Hộp thư đi & test Gmail (`AdminEmails`)**, **Bot Đa Kênh Zalo QR · Telegram · Discord (`AdminBots`)**.
-- **Hệ thống**: Nhân sự, công nợ/hoa hồng, phân quyền chi tiết `STAFF`, nhật ký thao tác (`AdminAudit`), tác vụ nền (`AdminJobs`), tuỳ biến giao diện v1/v2 & chủ đề lễ hội (`AdminAppearance`, `AdminMediaLayout`).
-
-### Tối ưu & Tích hợp thực tế
-- **Cache công khai (`PublicCatalogCacheService`)**: Cache TTL cho sản phẩm, danh mục, banner, bộ sưu tập, giao diện trang chủ và tự xoá cache khi admin sửa dữ liệu hoặc khi có đơn mới, giúp giảm tải độ trễ khi kết nối SQL Server từ xa.
-- **Hộp thư Gmail SMTP (`MailService`)**: Gửi HTML `MimeMessage` bất đồng bộ khi tạo đơn (`INVOICE`), xác nhận thanh toán (`PAYMENT_CONFIRMED`), đổi trạng thái/huỷ đơn (`ORDER_STATUS`), hoàn tiền và nút gửi mail test tại `/admin/emails`.
-- **Bot Đa Kênh 2 vai trò (`BotHubController`)**: Một bộ xử lý chung cho **Zalo cá nhân QR / Zalo Bot**, **Telegram**, **Discord** — khách tra đơn (`/tra`), hỏi xe AI, nhận tiến độ sau `/link`; Admin nhận thông báo đơn mới/thanh toán và duyệt đơn trực tiếp (`/duyet`, `/giao`, `/paid`, `/huy`, `/stats` hoặc bấm nút inline).
+> **Chạy bằng MySQL (tuỳ chọn):**
+> ```bash
+> cd backend
+> DB_URL="jdbc:mysql://localhost:3306/modelshop?createDatabaseIfNotExist=true" DB_USER=root DB_PASS=secret \
+>   mvn spring-boot:run -Dspring-boot.run.profiles=mysql
+> ```
+> **Chạy qua Docker:** dùng `docker-compose.yml` ở thư mục gốc.
 
 ---
 
-## 4. Biến môi trường & Tài liệu hướng dẫn
+## 3. Tài khoản đăng nhập & Dữ liệu thử sẵn có
 
-| Nhóm biến | Mặc định | Ý nghĩa |
-|---|---|---|
-| `MSSQL_URL`, `MSSQL_USERNAME`, `MSSQL_PASSWORD` | H2 (profile `test`) | Kết nối SQL Server (hoặc dùng `-Dspring-boot.run.profiles=mysql` với `DB_URL`, `DB_USER`, `DB_PASS`) |
-| `JWT_SECRET` | chuỗi dev | Khoá ký JWT (≥ 32 ký tự) — **bắt buộc đổi khi triển khai** |
-| `FRONTEND_URL`, `FRONTEND_ORIGINS` | `http://localhost:5173` | CORS & URL frontend sau đăng nhập OAuth |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | trống | Google OAuth2 Web Client |
-| `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`, `FACEBOOK_GRAPH_VERSION` | trống / `v19.0` | Facebook Login OAuth2 (local dev dùng `v27.0`) |
-| `OAUTH_REDIRECT_BASE` | `http://localhost:8080` | Gốc URL callback OAuth & cổng thanh toán |
-| `ARES_SMTP_HOST`, `ARES_SMTP_PORT`, `ARES_SMTP_USERNAME`, `ARES_SMTP_PASSWORD`, `ARES_MAIL_FROM` | trống / `587` | Gmail SMTP + App Password 16 ký tự |
-| `BOT_TELEGRAM_*`, `BOT_DISCORD_*`, `BOT_ZALO_*`, `BOT_ZALO_BRIDGE_URL`, `BOT_ZALO_BRIDGE_SECRET` | `false` / `8787` | Cấu hình Bot Đa Kênh (cũng có thể cấu hình trên `/admin/bots`) |
-| `PAYMENT_*`, `BANK_*`, `VNPAY_*`, `MOMO_*`, `PAYOS_*`, `SEPAY_*`, `CASSO_*` | sandbox/trống | Cấu hình cổng thanh toán & VietQR webhook |
-| `VITE_API_URL` (frontend) | trống | API domain khác khi deploy tách frontend |
+### Tài khoản mặc định (tạo tự động khi DB trống trong `DataSeeder`)
 
-Tài liệu chi tiết theo từng mảng:
-- **Thanh toán & Đối soát Webhook / Sandbox**: [docs/PAYMENT-SANDBOX-SETUP.md](./docs/PAYMENT-SANDBOX-SETUP.md) & [docs/PAYMENT-SANDBOX.md](./docs/PAYMENT-SANDBOX.md)
-- **Đăng nhập Google / Facebook & Email Gmail SMTP**: [docs/SOCIAL-LOGIN-AND-EMAIL.md](./docs/SOCIAL-LOGIN-AND-EMAIL.md)
-- **Bot Đa Kênh (Zalo cá nhân QR · Telegram · Discord)**: [docs/OMNICHANNEL-BOT-HUB.md](./docs/OMNICHANNEL-BOT-HUB.md)
+| Vai trò | Email | Mật khẩu | Ghi chú sử dụng |
+|---|---|---|---|
+| **Quản trị viên (`ADMIN`)** | `admin@ares.vn` | `admin123` | Vào toàn bộ `/admin`, cấu hình Bot Hub (`/admin/bots`), test Gmail (`/admin/emails`), xuất báo cáo CSV, phân quyền nhân viên |
+| **Nhân viên (`STAFF`)** | `staff@ares.vn` | `staff123` | Vào POS (`/admin/pos`), xử lý đơn hàng/kho/CSKH theo ma trận phân quyền |
+| **Khách hàng 1 (`USER`)** | `khach@ares.vn` | `123456` | Tài khoản khách có sẵn điểm thưởng & đơn hàng mẫu để test mua hàng / đổi trả / đấu giá |
+| **Khách hàng 2 (`USER`)** | `tran.binh@ares.vn` | `123456` | Tài khoản khách phụ để test đặt giá đấu giá đối kháng |
 
----
+> **Lưu ý bảo mật đăng nhập:** Tài khoản `ADMIN`, `STAFF` và tài khoản đã bật **2FA (TOTP)** luôn đăng nhập bằng Email + Mật khẩu. Tài khoản khách (`USER`) có thể đăng nhập bằng Email hoặc **Google / Facebook OAuth2** tại `http://localhost:5173/login`.
 
-## 5. Nhóm API chính
-
-| Nhóm endpoint | Đường dẫn tiêu biểu | Quyền |
-|---|---|---|
-| Xác thực & OAuth2 | `/api/auth/register`, `/api/auth/login`, `/api/auth/me`, `/api/auth/oauth/{provider}/start\|callback\|exchange` | Public / User |
-| Danh mục & Trang chủ | `/api/products/**`, `/api/categories`, `/api/brands`, `/api/banners`, `/api/flash-sales`, `/api/public/**` | Public |
-| Đơn hàng & Thanh toán | `/api/orders/**`, `/api/payment/**` (ZaloPay/OnePAY/VNPay/MoMo/VietQR webhook & return) | User / Public IPN |
-| Tài khoản & Liên kết Bot | `/api/account/profile`, `/addresses`, `/orders`, `/wallet`, `/points`, `/bot-links/**` | Authenticated |
-| Đấu giá & Cộng đồng | `/api/auctions/**`, `/api/garage/**`, `/api/trade/**`, `/api/workshop/**`, `/api/journal/**` | Public / User |
-| Trợ lý AI & Bot Webhook | `/api/public/bot/{session}`, `/api/public/bots/{telegram\|zalo}/webhook`, `/zalo/personal-event` | Public / Secret header |
-| Quản trị & Giám sát | `/api/admin/**`, `/api/admin/bots/**`, `/api/admin/emails/**`, `/actuator/health`, `/swagger-ui.html` | `ADMIN` / `STAFF` |
+### Mã giảm giá (Voucher) mẫu & Chính sách đơn hàng
+- `CHAOBAN`: giảm 10%, tối đa `100.000đ`.
+- `GIAM50K`: giảm `50.000đ` cho đơn từ `500.000đ`.
+- `FREESHIP`: miễn phí vận chuyển (hệ thống cũng tự miễn phí ship cho đơn sau giảm giá từ `500.000đ`).
+- `RCFAN`: ưu đãi dành cho xe RC.
+- **Trả góp 0%**: áp dụng cho đơn từ `3.000.000đ` (kỳ hạn 3 / 6 / 12 tháng).
 
 ---
 
-## 6. Kiểm thử
+## 4. Hướng dẫn cấu hình & chạy thử Thanh toán chi tiết
 
+Mọi giao dịch trực tuyến chuyển hướng sang trang của cổng thanh toán bên thứ 3 và chỉ chuyển đơn sang **`PAID`** khi xác thực chữ ký / truy vấn giao dịch server-to-server thành công (xem thêm `docs/PAYMENT-SANDBOX-SETUP.md` và `docs/PAYMENT-SANDBOX.md`).
+
+### 4.1. ZaloPay Sandbox (Chạy ngay trên `localhost` không cần domain)
+- **Môi trường mặc định trong code** (`ZaloPaySandboxService.java`):
+  - Endpoint: `https://sb-openapi.zalopay.vn`
+  - Merchant thử nghiệm công bố của ZaloPay: `APP_ID=2554`, bật sẵn với `PAYMENT_ZALOPAY_SANDBOX_ENABLED=true`.
+  - Hỗ trợ đủ 5 kênh: `vietqr`, `domestic_card`, `international_card`, `zalopay_wallet`, `bnpl`.
+- **Cách test từ đầu đến cuối:**
+  1. Đăng nhập khách hàng (`khach@ares.vn` / `123456`), thêm sản phẩm vào giỏ → vào `/checkout`.
+  2. Chọn phương thức thanh toán **ZaloPay**, bấm đặt hàng → hệ thống gọi `/v2/create` và chuyển sang cổng `qcgateway.zalopay.vn` / `sbgateway.zalopay.vn`.
+  3. Hoàn tất bước thanh toán thử trên trang Sandbox của ZaloPay.
+  4. Khi quay về `/api/payment/zalopay/return` (hoặc bấm **Kiểm tra trạng thái từ cổng** trên trang đơn hàng `/orders/{code}` / vào `/account?tab=orders`), backend gọi trực tiếp ZaloPay `/v2/query` (`GatewayReconciliationService`) → xác nhận tiền vào (`PAID`) và chuyển đơn sang `CONFIRMED`, đồng thời bắn Email HTML + thông báo Bot.
+
+### 4.2. OnePAY Sandbox (Chạy ngay trên `localhost` không cần domain)
+- **Môi trường mặc định trong code** (`OnePaySandboxService.java`):
+  - Cổng thanh toán: `https://mtf.onepay.vn/paygate/vpcpay.op`
+  - Merchant thử nghiệm công bố của OnePAY: `MERCHANT=TESTONEPAY`, `ACCESS_CODE=6BEB2546`, bật sẵn với `PAYMENT_ONEPAY_SANDBOX_ENABLED=true`.
+  - Hỗ trợ 3 kênh: `DOMESTIC` (ATM nội địa), `INTERNATIONAL` (Visa/Mastercard/JCB/Amex), `QR`.
+- **Cách test:** Chọn **OnePAY** ở bước `/checkout` → nhập thẻ test thử nghiệm trên trang `mtf.onepay.vn` → OnePAY chuyển về `/api/payment/onepay/return` → backend kiểm tra chữ ký `vpc_SecureHash` (`HMAC-SHA256`) và hỗ trợ truy vấn đối chiếu lại qua `QueryDR` (`/api/payment/onepay/verify/{code}`).
+
+### 4.3. VNPAY Sandbox & MoMo Sandbox
+1. Điền khoá merchant thử nghiệm trong `.env.payment.sandbox`:
+   - **VNPAY**: `PAYMENT_VNPAY_ENABLED=true`, `VNPAY_PAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html`, `VNPAY_TMN_CODE=<mã TMN>`, `VNPAY_HASH_SECRET=<hash secret>`.
+   - **MoMo**: `PAYMENT_MOMO_ENABLED=true`, `MOMO_ENDPOINT=https://test-payment.momo.vn`, `MOMO_PARTNER_CODE`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY`.
+2. Đặt `PAYMENT_PUBLIC_BASE_URL=https://<domain-hoặc-ngrok-của-bạn>` để nhà cung cấp gọi được IPN về máy local:
+   - VNPAY IPN: `GET {PAYMENT_PUBLIC_BASE_URL}/api/payment/vnpay/ipn` · Return: `{PAYMENT_PUBLIC_BASE_URL}/api/payment/vnpay/return`
+   - MoMo IPN: `POST {PAYMENT_PUBLIC_BASE_URL}/api/payment/momo/ipn` · Return: `{PAYMENT_PUBLIC_BASE_URL}/api/payment/momo/return`
+3. Đơn chỉ chuyển `PAID` khi backend nhận được IPN có chữ ký hợp lệ và số tiền khớp đúng số còn phải trả.
+
+### 4.4. Chuyển khoản VietQR (SePay / payOS / Casso)
+1. Bật trong `.env.payment.sandbox`: `PAYMENT_BANK_QR_ENABLED=true`, cấu hình `BANK_BIN` (mặc định `970415` VietinBank), `BANK_NAME`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`.
+2. Cấu hình nhà cung cấp webhook tương ứng:
+   - **SePay**: `PAYMENT_SEPAY_ENABLED=true`, `SEPAY_API_KEY=...` → trỏ webhook về `POST {base}/api/payment/webhook/sepay`.
+   - **payOS**: `PAYMENT_PAYOS_ENABLED=true`, `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` → `POST {base}/api/payment/webhook/payos`.
+   - **Casso**: `PAYMENT_CASSO_ENABLED=true`, `CASSO_CHECKSUM_KEY` (V2) / `CASSO_SECURE_TOKEN` (V1) → `POST {base}/api/payment/webhook/casso`.
+3. Khách chuyển khoản theo ảnh VietQR có kèm mã đơn (`TS…` / `AU…` 14 số hoặc `POS…` 12 số) trong nội dung → `PaymentConfirmationService` tự khớp đơn và khoá giao dịch idempotent qua bảng `payment_transactions`.
+
+### 4.5. Thanh toán COD & Trả góp 0%
+- **COD**: đặt đơn trạng thái `PENDING`, giao xong Admin bấm thu tiền (`POST /api/admin/orders/{id}/mark-paid` hoặc `/paid <mã đơn>` trên bot).
+- **Trả góp**: hỗ trợ đóng theo kỳ (`monthlyInstallment`), tự cộng dồn `paidAmount` đến khi đủ tổng đơn.
+
+---
+
+## 5. Hướng dẫn Google / Facebook OAuth2, Gmail SMTP & Bot Đa Kênh
+
+### 5.1. Đăng nhập Google & Facebook
+Điền vào `.env.integrations` (chi tiết trong `docs/SOCIAL-LOGIN-AND-EMAIL.md`):
+- **Google**: Callback URI `http://localhost:8080/api/auth/oauth/google/callback` → điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+- **Facebook**: Valid OAuth Redirect URI `http://localhost:8080/api/auth/oauth/facebook/callback` → điền `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`, `FACEBOOK_GRAPH_VERSION=v27.0`.
+
+### 5.2. Gửi Email thông báo về Gmail (`MailService`)
+Điền vào `.env.integrations`:
+```dotenv
+ARES_SMTP_HOST=smtp.gmail.com
+ARES_SMTP_PORT=587
+ARES_SMTP_USERNAME=<địa-chỉ-gmail-của-shop>
+ARES_SMTP_PASSWORD=<mật-khẩu-ứng-dụng-16-ký-tự>
+ARES_SMTP_AUTH=true
+ARES_SMTP_STARTTLS=true
+ARES_MAIL_FROM=<địa-chỉ-gmail-của-shop>
+```
+- Tạo App Password 16 ký tự tại: `https://myaccount.google.com/apppasswords` (yêu cầu bật xác minh 2 bước).
+- Hệ thống tự gửi HTML `MimeMessage` bất đồng bộ khi: tạo đơn (`INVOICE`), xác nhận tiền vào (`PAYMENT_CONFIRMED`), cập nhật/huỷ đơn (`ORDER_STATUS`). Kiểm tra và test gửi mail trực tiếp tại **`http://localhost:5173/admin/emails`**.
+
+### 5.3. Bot Đa Kênh (Zalo cá nhân QR · Telegram · Discord)
+Quản lý toàn bộ tại **`http://localhost:5173/admin/bots`** (xem thêm `docs/OMNICHANNEL-BOT-HUB.md`):
+- **Zalo tài khoản cá nhân QR (`PERSONAL_QR`, mặc định)**: chạy `zalo-qr-bridge` (cổng `8787`), bấm **Tạo mã QR đăng nhập Zalo** trên `/admin/bots` và quét bằng app Zalo (nên dùng nick Zalo phụ của shop). Bot dùng chính tài khoản Zalo đó để trả lời khách & gửi thông báo.
+- **Telegram**: tạo bot từ `@BotFather`, dán Bot Token vào `/admin/bots`, nhắn `/id` để lấy `chatId`.
+- **Discord**: tạo Bot trên Discord Developer Portal (khuyên bật *Message Content Intent*), dán Token + Channel ID kênh quản trị vào `/admin/bots`.
+- **Liên kết `/link` theo tài khoản web**: Khách hàng & Admin vào `http://localhost:5173/account?tab=settings` bấm **Tạo mã liên kết `/link`**, sau đó nhắn `/link <MÃ>` cho bot bất kỳ.
+  - **Khách hàng**: `/tra <mã đơn>`, `/don`, `/voucher`, hỏi tự do / `/xe <tên xe>`, nhận tự động tiến độ đơn.
+  - **Admin / Nhân viên**: nhận thông báo đơn mới/thanh toán/tồn kho thấp và gõ `/doncho`, `/duyet <mã>`, `/giao <mã>`, `/hoanthanh <mã>`, `/paid <mã>`, `/huy <mã>`, `/stats` (hoặc bấm nút duyệt trực tiếp trên Telegram/Discord).
+
+---
+
+## 6. Kiểm thử & Tối ưu
+
+- **Cache hiệu năng (`PublicCatalogCacheService`)**: cache TTL danh mục, banner, bộ sưu tập, sản phẩm công khai và tự xoá cache khi Admin cập nhật hoặc khi phát sinh đơn hàng mới.
+- **Lệnh kiểm thử**:
 ```bash
 # Backend (JUnit 5 + Spring Boot Test trên H2)
 cd backend
