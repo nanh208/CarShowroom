@@ -56,6 +56,16 @@ public class User {
     @JsonIgnore
     private LocalDateTime totpLockedUntil;
 
+        private Boolean locked = false;
+
+    private Long points = 0L;
+
+    @Column(length = 1000)
+    private String staffNote;
+
+    @Column(length = 500)
+    private String crmTags;
+
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public User() {}
@@ -166,6 +176,15 @@ public class User {
     public void setTotpFailedAttempts(int totpFailedAttempts) { this.totpFailedAttempts = totpFailedAttempts; }
     public LocalDateTime getTotpLockedUntil() { return totpLockedUntil; }
     public void setTotpLockedUntil(LocalDateTime totpLockedUntil) { this.totpLockedUntil = totpLockedUntil; }
+
+        public boolean isLocked() { return Boolean.TRUE.equals(locked); }
+    public void setLocked(boolean locked) { this.locked = locked; }
+    public long getPoints() { return points == null ? 0L : points; }
+    public void setPoints(long points) { this.points = points; }
+    public String getStaffNote() { return staffNote; }
+    public void setStaffNote(String staffNote) { this.staffNote = staffNote; }
+    public String getCrmTags() { return crmTags; }
+    public void setCrmTags(String crmTags) { this.crmTags = crmTags; }
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
