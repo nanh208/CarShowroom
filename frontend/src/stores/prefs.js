@@ -4,7 +4,6 @@ const authed = () => { try { return !!localStorage.getItem('token') } catch { re
 const load = (k, d = []) => { try { return JSON.parse(localStorage.getItem(k)) || d } catch { return d } }
 const slim = p => ({ id: p.id, name: p.name, price: p.price, oldPrice: p.oldPrice, images: p.images, type: p.type, grp: p.grp, scale: p.scale, ageMin: p.ageMin, rating: p.rating, reviewCount: p.reviewCount, hasVariants: p.hasVariants, warrantyMonths: p.warrantyMonths, material: p.material,
   stock: p.stock, sold: p.sold, isNew: p.isNew, baseColor: p.baseColor, brand: p.brand && { id: p.brand.id, name: p.brand.name, logoUrl: p.brand.logoUrl }, specs: p.specs })
-
 export const usePrefs = defineStore('prefs', {
   state: () => ({ wish: load('ares_wish'), compare: load('ares_compare'), recent: load('ares_recent') }),
   actions: {
@@ -50,8 +49,6 @@ export const usePrefs = defineStore('prefs', {
     viewed(p) { this.recent = [slim(p), ...this.recent.filter(x => x.id !== p.id)].slice(0, 8); this.save(); if (authed()) api.post('/account/viewed/' + p.id).catch(() => {}) }
   }
 })
-
-// ===== Toast =====
 import { reactive } from 'vue'
 export const toasts = reactive([])
 let seq = 0
@@ -59,8 +56,6 @@ export function toast(text, kind = 'success', ms = 2600) {
   const id = ++seq; toasts.push({ id, text, kind })
   setTimeout(() => { const i = toasts.findIndex(t => t.id === id); if (i >= 0) toasts.splice(i, 1) }, ms)
 }
-
-// ===== Điểm đánh giá trung bình (tải 1 lần) =====
 import api from '../api'
 export const ratings = reactive({})
 let ratingsLoaded = false
