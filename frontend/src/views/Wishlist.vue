@@ -4,14 +4,12 @@
     <div class="row between whead"><h1>Danh sách yêu thích</h1>
       <div v-if="prefs.wish.length" class="row shr"><button class="btn btn-sm" @click="shareList">🔗 Chia sẻ danh sách</button><a v-if="shareUrl" class="btn btn-sm btn-outline" :href="zalo" target="_blank" rel="noopener">Gửi qua Zalo</a></div></div>
     <p v-if="shareUrl" class="shbox small"><input :value="shareUrl" readonly class="input" aria-label="Liên kết chia sẻ" @focus="$event.target.select()" /> Liên kết đã được sao chép — người nhận xem được mà không cần đăng nhập.</p>
-    <p>{{ prefs.wish.length ? `${prefs.wish.length} mẫu xe bạn đã lưu. Bật thông báo để biết khi giảm giá hoặc có hàng lại.` : 'Bấm biểu tượng trái tim trên ảnh xe để lưu lại mẫu bạn thích.' }}</p>
+    <p>{{ prefs.wish.length ? `${prefs.wish.length} mẫu xe bạn đã lưu. Bật thông báo để biết khi có hàng lại.` : 'Bấm biểu tượng trái tim trên ảnh xe để lưu lại mẫu bạn thích.' }}</p>
     <div v-if="!prefs.wish.length" class="empty card">Chưa có mẫu xe yêu thích. <router-link to="/products">Khám phá mẫu xe →</router-link></div>
     <div v-else class="grid grid-w">
       <div v-for="p in prefs.wish" :key="p.id" class="wi">
         <ProductCard :p="p" />
         <div class="alerts" role="group" :aria-label="`Thông báo cho ${p.name}`">
-          <button :class="['al', { on: has(p.id, 'PRICE') }]" :aria-pressed="has(p.id, 'PRICE')" @click="toggle(p, 'PRICE')">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12 12 20l-8-8V4h8z"/><circle cx="8" cy="8" r="1.5"/></svg>{{ has(p.id, 'PRICE') ? 'Đang theo dõi giá' : 'Báo khi giảm giá' }}</button>
           <button v-if="p.stock <= 0" :class="['al', { on: has(p.id, 'STOCK') }]" :aria-pressed="has(p.id, 'STOCK')" @click="toggle(p, 'STOCK')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>{{ has(p.id, 'STOCK') ? 'Sẽ báo khi có hàng' : 'Báo khi có hàng' }}</button>
         </div>
@@ -41,7 +39,7 @@ async function toggle(p, kind) {
   try {
     const ex = alerts.value.find(a => a.productId === p.id && a.kind === kind)
     if (ex) { await api.delete(`/alerts/${ex.id}`); alerts.value = alerts.value.filter(a => a !== ex); toast('Đã tắt thông báo') }
-    else { const { data } = await api.post('/alerts', { productId: p.id, kind }); alerts.value.push(data); toast(kind === 'PRICE' ? 'Sẽ báo bạn khi sản phẩm giảm giá' : 'Sẽ báo bạn khi có hàng lại') }
+    else { const { data } = await api.post('/alerts', { productId: p.id }); alerts.value.push(data); toast('Sẽ báo bạn khi có hàng lại') }
   } catch (e) { toast(errMsg(e), 'error') }
 }
 onMounted(async () => { if (auth.loggedIn) try { alerts.value = (await api.get('/alerts')).data } catch {} })

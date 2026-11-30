@@ -44,8 +44,6 @@
         <b>Tạm hết hàng</b><span>Để lại email, chúng tôi báo ngay khi có hàng.</span>
         <form class="row" @submit.prevent="notifyMe"><input v-model.trim="nEmail" type="email" class="input grow" :placeholder="auth.user?.email || 'Email của bạn'" aria-label="Email nhận thông báo" /><button class="btn btn-sm" :disabled="nDone">{{ nDone ? '✓ Đã đăng ký' : 'Báo tôi' }}</button></form>
       </div>
-
-      <PriceWatch :product-id="p.id" :price="unitPrice" />
       <div class="perks">
         <div><b>🚚 Giao dự kiến {{ etaLabel }}</b><span>{{ etaCity }} · hoả tốc nhận sớm hơn 1 ngày</span></div>
         <div><b>↩ Đổi trả 7 ngày</b><span>Lỗi do nhà sản xuất đổi mới miễn phí</span></div>
@@ -146,7 +144,6 @@
 </template>
 
 <script setup>
-import PriceWatch from '../components/PriceWatch.vue'
 import { ref, reactive, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { uploadImage, errMsg } from '../api'

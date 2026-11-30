@@ -141,11 +141,11 @@
         </div>
       </div>
       <div class="card">
-        <h3>Thông báo giá & hàng</h3>
+        <h3>Thông báo hàng về</h3>
         <p v-if="!myAlerts.length" class="muted small">Chưa theo dõi sản phẩm nào. Bật trong <router-link to="/wishlist">Yêu thích</router-link>.</p>
         <div v-for="a in myAlerts" :key="a.id" class="row between alrow">
           <router-link :to="`/products/${a.productId}`">{{ a.name || 'Sản phẩm #' + a.productId }}</router-link>
-          <span class="badge">{{ a.kind === 'PRICE' ? 'Giảm giá' : 'Có hàng' }}</span>
+          <span class="badge">Có hàng</span>
           <button class="btn btn-sm btn-outline" @click="delAlert(a)">Tắt</button>
         </div>
       </div>
