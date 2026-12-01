@@ -87,17 +87,6 @@
         <div v-else-if="!auth.loggedIn" class="rv-login"><router-link :to="{ path: '/login', query: { redirect: $route.fullPath } }">Đăng nhập</router-link> để viết đánh giá.</div>
       </section>
 
-      <section id="qa" v-reveal class="panel">
-        <div class="ph"><h2>Hỏi đáp ({{ qa.length }})</h2></div>
-        <form v-if="auth.loggedIn" class="qa-form" @submit.prevent="ask"><input v-model="question" class="input" placeholder="Bạn có thắc mắc về sản phẩm? Đặt câu hỏi cho shop…" /><button class="btn btn-sm" :disabled="question.trim().length < 5">Gửi câu hỏi</button></form>
-        <div v-else class="rv-login"><router-link :to="{ path: '/login', query: { redirect: $route.fullPath } }">Đăng nhập</router-link> để đặt câu hỏi.</div>
-        <div v-for="q in qa" :key="q.id" class="qa">
-          <div class="q"><b>Hỏi</b><span>{{ q.question }}</span><small>{{ q.authorName }} · {{ d(q.createdAt) }}</small></div>
-          <div v-if="q.answer" class="a"><b>Đáp</b><span>{{ q.answer }}</span><small>{{ q.answeredBy }} · {{ d(q.answeredAt) }}</small></div>
-          <div v-else class="a pending">Shop sẽ trả lời sớm.</div>
-        </div>
-      </section>
-
       <router-link v-reveal to="/promotions" class="promo"><img loading="lazy" decoding="async" :src="imgs[1] || imgs[0]" alt="" /><div><small>Voucher tháng này</small><b>Freeship từ 199K · Giảm 50K đơn từ 500K</b><span>Xem tất cả mã giảm giá →</span></div></router-link>
 
       <section v-if="!isAcc(p) && imgs.length" v-reveal class="feature">
@@ -162,7 +151,7 @@ import ScaleGuide from '../components/ScaleGuide.vue'
 import Viewer360 from '../components/Viewer360.vue'
 
 const route = useRoute(), router = useRouter(), cart = useCart(), prefs = usePrefs(), auth = useAuth()
-const p = ref(null), related = ref([]), variants = ref([]), flashes = ref([]), suggested = ref([]), qa = ref([]), gal = ref(null)
+const p = ref(null), related = ref([]), variants = ref([]), flashes = ref([]), suggested = ref([]), gal = ref(null)
 const rv = ref({}), mine = reactive({ rating: 5, comment: '', images: [] }), sending = ref(false), uploading = ref(false), showAll = ref(false), rf = ref('all')
 const model3d = computed(() => p.value?.model3d || (p.value?.type === 'RC' ? '/models/rc-truck.glb' : ['MODEL', 'KIT', 'DISPLAY'].includes(p.value?.type) ? '/models/car.glb' : ''))
 const guide = ref(false), v360 = ref(''), pBundles = ref([]), nEmail = ref(''), nDone = ref(false), eta = ref(null)
@@ -176,7 +165,7 @@ async function helpful(r) {
   if (!auth.loggedIn) return router.push({ path: '/login', query: { redirect: route.fullPath } })
   try { const { data } = await api.post(`/reviews/${r.id}/helpful`); r.helpful = data.helpful; voted[r.id] = data.voted; if (!data.voted) delete voted[r.id]; localStorage.setItem('helpfulVotes', JSON.stringify(voted)) } catch (e) { toast(errMsg(e), 'error') }
 }
-const qty = ref(1), view = ref(0), specsOpen = ref(false), variantId = ref(null), question = ref('')
+const qty = ref(1), view = ref(0), specsOpen = ref(false), variantId = ref(null)
 const variant = computed(() => variants.value.find(v => v.id === variantId.value))
 const imgs = computed(() => { const l = [...(p.value?.images || [])]; variants.value.forEach(v => v.image && !l.includes(v.image) && l.push(v.image)); return l })
 const curImg = computed(() => imgs.value[view.value] || imgs.value[0])
@@ -193,7 +182,6 @@ const step = k => { view.value = (view.value + k + imgs.value.length) % imgs.val
 const pickVariant = v => { variantId.value = v.id; qty.value = 1; if (v.image) view.value = imgs.value.indexOf(v.image) }
 const share = async () => { const url = location.origin + route.fullPath; if (navigator.share) { try { await navigator.share({ title: p.value.name, url }) } catch {} } else { navigator.clipboard?.writeText(url); toast('Đã sao chép liên kết') } }
 const loadReviews = async id => { rv.value = (await api.get(`/products/${id}/reviews`)).data }
-const loadQa = async id => { qa.value = (await api.get(`/products/${id}/questions`)).data }
 
 async function upload(e) {
   uploading.value = true
@@ -205,10 +193,6 @@ async function sendReview() {
   try { await api.post(`/products/${p.value.id}/reviews`, { ...mine, variantName: variant.value?.name }); toast('Cảm ơn bạn đã đánh giá!'); Object.assign(mine, { comment: '', images: [] }); await loadReviews(p.value.id) }
   catch (e) { toast(errMsg(e), 'error') } finally { sending.value = false }
 }
-async function ask() {
-  try { await api.post(`/products/${p.value.id}/questions`, { question: question.value }); question.value = ''; toast('Đã gửi câu hỏi, shop sẽ trả lời sớm'); loadQa(p.value.id) }
-  catch (e) { toast(errMsg(e), 'error') }
-}
 const loadErr = ref('')
 async function load() {
   p.value = null; qty.value = 1; view.value = 0; specsOpen.value = false; variantId.value = null; rf.value = 'all'; showAll.value = false
@@ -218,7 +202,7 @@ async function load() {
   p.value = data.product; related.value = data.related; variants.value = data.variants; flashes.value = data.flash
   variantId.value = data.variants.find(v => v.stock > 0)?.id || data.variants[0]?.id || null
   if (route.hash) nextTick(() => setTimeout(() => document.querySelector(route.hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300))
-  prefs.viewed(p.value); loadReviews(p.value.id); loadQa(p.value.id); nDone.value = false
+  prefs.viewed(p.value); loadReviews(p.value.id); nDone.value = false
   api.get(`/products/${p.value.id}/also-bought`).then(r => { also.value = r.data }).catch(() => { also.value = [] })
   api.get('/public/bundles', { params: { productId: p.value.id } }).then(r => { pBundles.value = r.data }).catch(() => {})
   api.get('/public/shipping-options', { params: { city: etaCity.value, amount: 0 } }).then(r => { eta.value = r.data[0] }).catch(() => {})
@@ -301,10 +285,6 @@ watch(() => route.params.id, id => id && load(), { immediate: true })
 .up { border: 1px dashed var(--bronze); color: var(--bronze); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: .85rem; }
 .thumb-up { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; cursor: pointer; }
 .rv-login { margin-top: 12px; color: var(--muted); font-size: .9rem; }
-.qa-form { display: flex; gap: 10px; margin-bottom: 12px; } .qa-form .input { flex: 1; padding: 8px 12px; }
-.qa { background: #fff; border-radius: 10px; padding: 12px 16px; margin-top: 8px; }
-.q, .a { display: grid; grid-template-columns: 44px 1fr; column-gap: 8px; font-size: .9rem; } .q b { color: var(--bronze); } .a { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); } .a b { color: var(--success); }
-.q small, .a small { grid-column: 2; color: var(--muted); font-size: .75rem; } .a.pending { display: block; color: var(--muted); font-size: .82rem; }
 .promo { display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; min-height: 170px; border-radius: 12px; overflow: hidden; background: #13235a; color: #fff; }
 .promo img { width: 100%; height: 100%; object-fit: cover; } .promo div { padding: 26px 30px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
 .promo small { color: #f6c445; text-transform: uppercase; letter-spacing: .12em; font-size: .75rem; } .promo b { font-family: var(--head); font-size: 1.35rem; line-height: 1.25; } .promo span { opacity: .8; font-size: .9rem; }

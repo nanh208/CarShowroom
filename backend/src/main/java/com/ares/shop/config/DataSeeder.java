@@ -19,14 +19,14 @@ public class DataSeeder implements CommandLineRunner {
 
     private final UserRepo users; private final BrandRepo brands; private final ProductRepo products; private final ReviewRepo reviews;
     private final PromotionRepo promos; private final PasswordEncoder enc; private final CategoryRepo categories;
-    private final VariantRepo variants; private final FlashSaleRepo flash; private final BannerRepo banners; private final QuestionRepo questions;
+    private final VariantRepo variants; private final FlashSaleRepo flash; private final BannerRepo banners;
     private final OrderService orderService; private final OrderRepo orders; private final TicketRepo tickets; private final AddressRepo addresses;
 
     public DataSeeder(UserRepo users, BrandRepo brands, ProductRepo products, ReviewRepo reviews, PromotionRepo promos,
                       PasswordEncoder enc, CategoryRepo categories, VariantRepo variants, FlashSaleRepo flash, BannerRepo banners,
-                      QuestionRepo questions, OrderService orderService, OrderRepo orders, TicketRepo tickets, AddressRepo addresses) {
+                      OrderService orderService, OrderRepo orders, TicketRepo tickets, AddressRepo addresses) {
         this.users = users; this.brands = brands; this.products = products; this.reviews = reviews; this.promos = promos;
-        this.enc = enc; this.categories = categories; this.variants = variants; this.flash = flash; this.banners = banners; this.questions = questions;
+        this.enc = enc; this.categories = categories; this.variants = variants; this.flash = flash; this.banners = banners;
         this.orderService = orderService; this.orders = orders; this.tickets = tickets; this.addresses = addresses;
     }
 
@@ -249,12 +249,6 @@ public class DataSeeder implements CommandLineRunner {
             p.reviewCount = list.size(); p.rating = Math.round(list.stream().mapToInt(x -> x.rating).average().orElse(0) * 10) / 10.0;
             products.save(p);
         }
-        Product slash = find("traxxas-slash");
-        Question q = new Question(); q.productId = slash.id; q.productName = slash.name; q.user = khach; q.authorName = khach == null ? "Khách" : khach.fullName;
-        q.question = "Xe có chạy được dưới mưa không shop?"; q.answer = "Dạ được ạ, Slash VXL có ESC và servo chống nước, sau khi chạy nước nhớ lau khô và tra dầu vòng bi nhé.";
-        q.answeredBy = "ARES Toys"; q.answeredAt = LocalDateTime.now().minusDays(2); questions.save(q);
-        Question q2 = new Question(); q2.productId = slash.id; q2.productName = slash.name; q2.user = binh; q2.authorName = binh == null ? "Khách" : binh.fullName;
-        q2.question = "Bản RTR đã gồm tay khiển chưa ạ?"; questions.save(q2);
     }
 
     /** Đơn mẫu: 1 đơn đã giao (tích điểm, tra cứu bảo hành, đổi trả), 1 đơn đang giao, 1 phiếu hỗ trợ. */

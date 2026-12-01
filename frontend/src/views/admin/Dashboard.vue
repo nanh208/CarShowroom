@@ -12,8 +12,7 @@
         <div class="card"><div class="muted small">Sản phẩm</div><div class="val">{{ s.products }}</div><div class="small warn">{{ s.lowStock }} sắp hết hàng (≤5)</div></div>
         <div class="card"><div class="muted small">Việc cần xử lý</div>
           <router-link to="/admin/returns" class="todo">↩ {{ s.returnsPending }} yêu cầu đổi trả</router-link>
-          <router-link to="/admin/tickets" class="todo">🎫 {{ s.ticketsOpen }} phiếu hỗ trợ mở</router-link>
-          <router-link to="/admin/questions" class="todo">❓ {{ s.questionsOpen }} câu hỏi chưa trả lời</router-link></div>
+          <router-link to="/admin/tickets" class="todo">🎫 {{ s.ticketsOpen }} phiếu hỗ trợ mở</router-link></div>
       </div>
       <div v-show="show.chart" class="card chart">
         <div class="rangebar">
