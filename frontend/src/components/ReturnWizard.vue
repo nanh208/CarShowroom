@@ -1,7 +1,6 @@
 <template>
   <div class="rw" role="region" aria-label="Yêu cầu đổi trả">
     <ol class="rw-steps"><li v-for="(s, i) in STEPS" :key="s" :class="{ on: i <= step, cur: i === step }" :aria-current="i === step ? 'step' : null"><b>{{ i + 1 }}</b><span>{{ s }}</span></li></ol>
-
     <div v-if="step === 0" class="rw-body">
       <p class="hint">Chọn sản phẩm cần đổi/trả:</p>
       <label v-for="it in order.items" :key="it.id" :class="['ri', { on: sel[it.id] }]">
@@ -10,13 +9,11 @@
         <select v-if="it.quantity > 1 && sel[it.id]" v-model.number="qty[it.id]" class="input q" :aria-label="`Số lượng ${it.productName}`"><option v-for="n in it.quantity" :key="n" :value="n">{{ n }}</option></select>
       </label>
     </div>
-
     <div v-else-if="step === 1" class="rw-body">
       <p class="hint">Lý do đổi/trả:</p>
       <div class="reasons"><label v-for="r in REASONS" :key="r" :class="['rr', { on: reason === r }]"><input v-model="reason" type="radio" :value="r" />{{ r }}</label></div>
       <textarea v-model="detail" class="input" rows="3" maxlength="800" placeholder="Mô tả chi tiết (tối thiểu 10 ký tự): lỗi xuất hiện thế nào, khi nào…" />
     </div>
-
     <div v-else-if="step === 2" class="rw-body">
       <p class="hint">Bạn muốn shop xử lý thế nào?</p>
       <div class="kinds">
@@ -26,7 +23,6 @@
       <p class="hint">Ảnh minh chứng <span class="muted">(khuyến nghị — giúp duyệt nhanh hơn)</span></p>
       <Attachments v-model="images" :max="4" />
     </div>
-
     <div v-else class="rw-body">
       <p class="hint">Kiểm tra lại yêu cầu:</p>
       <dl class="sum">
@@ -36,7 +32,6 @@
         <dt>Ảnh</dt><dd>{{ images.length ? images.length + ' ảnh' : 'Không có' }}</dd>
       </dl>
     </div>
-
     <p v-if="err" class="err" role="alert">{{ err }}</p>
     <div class="rw-nav">
       <button class="btn btn-sm btn-outline" type="button" @click="step ? step-- : $emit('cancel')">{{ step ? '← Quay lại' : 'Huỷ' }}</button>

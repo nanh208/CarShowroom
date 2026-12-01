@@ -4,59 +4,54 @@
     <aside v-if="navOpen" ref="panel" class="mnav" role="dialog" aria-modal="true" aria-label="Menu" @keydown.esc="navOpen = false">
       <div class="mn-head">
         <router-link to="/" class="mn-logo"><img src="/images/logo-mark.png" alt="" /><span><b>Ares</b> Toys</span></router-link>
-        <button ref="closeBtn" class="mn-x" :aria-label="$t('Đóng menu')" @click="navOpen = false">✕</button>
+        <button ref="closeBtn" class="mn-x" aria-label="Đóng menu" @click="navOpen = false">✕</button>
       </div>
       <form class="mn-search" role="search" @submit.prevent="search">
-        <input v-model="q" type="search" :placeholder="$t('Tìm xe, hãng, phụ kiện…')" :aria-label="$t('Tìm kiếm')" enterkeyhint="search" />
-        <button :aria-label="$t('Tìm')">→</button>
+        <input v-model="q" type="search" placeholder="Tìm xe, hãng, phụ kiện…" aria-label="Tìm kiếm" enterkeyhint="search" />
+        <button aria-label="Tìm">→</button>
       </form>
-      <nav class="mn-links" :aria-label="$t('Danh mục')">
-        <router-link v-for="l in links" :key="l.label" :to="l.to">{{ $t(l.label) }}<span aria-hidden="true">›</span></router-link>
+      <nav class="mn-links" aria-label="Danh mục">
+        <router-link v-for="l in links" :key="l.label" :to="l.to">{{ l.label }}<span aria-hidden="true">›</span></router-link>
       </nav>
       <div class="mn-sec">
         <template v-if="auth.loggedIn">
           <div class="mn-user"><span class="av">{{ (auth.user.fullName || '?').split(' ').pop()[0] }}</span><div><b>{{ auth.user.fullName }}</b><small>{{ auth.user.email }}</small></div></div>
-          <router-link to="/account">{{ $t('Tài khoản của tôi') }}</router-link>
-          <router-link to="/wishlist">{{ $t('Yêu thích') }} ({{ prefs.wish.length }})</router-link>
-          <router-link to="/compare">{{ $t('So sánh') }} ({{ prefs.compare.length }})</router-link>
-          <router-link v-if="auth.isStaff" to="/admin">{{ $t('Trang quản trị') }}</router-link>
-          <button class="mn-out" @click="logout">{{ $t('Đăng xuất') }}</button>
+          <router-link v-if="auth.isStaff" to="/admin" class="mn-admin-cta">🛡 Vào trang Quản trị</router-link>
+          <router-link to="/account">Tài khoản của tôi</router-link>
+          <router-link to="/wishlist">Yêu thích ({{ prefs.wish.length }})</router-link>
+          <router-link to="/compare">So sánh ({{ prefs.compare.length }})</router-link>
+          <button class="mn-out" @click="logout">Đăng xuất</button>
         </template>
-        <div class="mn-lang"><span>{{ $t('Ngôn ngữ') }}</span><LocaleSwitch /></div>
-        <div class="mn-lang"><span>{{ $t('Tiền tệ') }}</span><CurrencySwitch /></div>
-        <button v-if="canInstall" class="btn btn-outline btn-block" @click="install">{{ $t('Cài ứng dụng') }}</button>
-        <router-link v-if="!auth.loggedIn" to="/login" class="btn btn-block">{{ $t('Đăng nhập / Đăng ký') }}</router-link>
+        <router-link v-else to="/login" class="btn btn-block">Đăng nhập / Đăng ký</router-link>
       </div>
+      <div class="mn-sec"><A11yPanel :show-theme="true" /></div>
     </aside>
   </transition>
 </template>
 <script setup>
-import LocaleSwitch from './LocaleSwitch.vue'
-import CurrencySwitch from './CurrencySwitch.vue'
-import { canInstall, install } from '../pwa'
 import { ref, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { navOpen } from '../stores/ui'
 import { useAuth } from '../stores/auth'
 import { usePrefs } from '../stores/prefs'
+import A11yPanel from './A11yPanel.vue'
 const auth = useAuth(), prefs = usePrefs(), router = useRouter(), route = useRoute()
 const q = ref(''), closeBtn = ref(null)
 const links = [
+  { label: 'Giới thiệu ARES', to: '/about' },
   { label: 'Xe mô hình', to: { path: '/products', query: { type: 'MODEL,DISPLAY' } } },
   { label: 'Xe RC', to: { path: '/products', query: { type: 'RC' } } },
   { label: 'Phụ kiện', to: { path: '/products', query: { grp: 'ACCESSORY' } } },
-  { label: 'Đấu giá', to: '/auctions' }, { label: 'Khuyến mãi', to: '/promotions' }, { label: 'Combo ưu đãi', to: '/bundles' }, { label: 'Bộ sưu tập', to: '/collections' }, { label: 'Sắp ra mắt', to: '/upcoming' }, { label: 'Tìm mẫu phù hợp', to: '/finder' }, { label: 'Phần thưởng', to: '/rewards' }, { label: 'Thông báo', to: '/notifications' }, { label: 'Thẻ quà tặng', to: '/gift-cards' }, { label: 'Tra cứu đơn hàng', to: '/track' },
-  { label: 'Trung tâm hỗ trợ', to: '/support' }, { label: 'Tin tức & review', to: '/blog' }, { label: 'Câu hỏi thường gặp', to: '/faq' }, { label: 'Về chúng tôi', to: '/about' }]
+  { label: 'Đấu giá', to: '/auctions' }, { label: 'Khuyến mãi', to: '/promotions' }, { label: 'Tra cứu đơn hàng', to: '/track' },
+  { label: 'Trung tâm hỗ trợ', to: '/support' }, { label: 'Câu hỏi thường gặp', to: '/faq' }, { label: 'Về chúng tôi', to: '/about' }]
 const search = () => { navOpen.value = false; router.push({ path: '/products', query: q.value.trim() ? { q: q.value.trim() } : {} }); q.value = '' }
 const logout = () => { auth.logout(); navOpen.value = false; router.push('/') }
 watch(() => route.fullPath, () => { navOpen.value = false })
 watch(navOpen, async v => { document.documentElement.style.overflow = v ? 'hidden' : ''; if (v) { await nextTick(); closeBtn.value?.focus() } })
 </script>
 <style scoped>
-.mn-lang { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
 .mn-scrim { position: fixed; inset: 0; z-index: 180; background: rgba(0,0,0,.45); }
-.mnav { position: fixed; top: 0; bottom: 0; left: 0; z-index: 190; width: min(88vw, 360px); background: var(--surface); color: var(--text); overflow-y: auto; overscroll-behavior: contain;
-  display: flex; flex-direction: column; padding-bottom: calc(24px + env(safe-area-inset-bottom)); box-shadow: 12px 0 40px rgba(0,0,0,.25); }
+.mnav { position: fixed; top: 0; bottom: 0; left: 0; z-index: 190; width: min(88vw, 360px); background: var(--surface); color: var(--text); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding-bottom: calc(24px + env(safe-area-inset-bottom)); box-shadow: 12px 0 40px rgba(0,0,0,.25); }
 .mn-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .mn-logo { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text); } .mn-logo img { height: 30px; } .mn-logo b { color: var(--accent); }
 .mn-x { width: 44px; height: 44px; border: none; background: none; color: var(--text); font-size: 1.2rem; cursor: pointer; }
@@ -69,6 +64,7 @@ watch(navOpen, async v => { document.documentElement.style.overflow = v ? 'hidde
 .mn-sec { padding: 16px 18px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
 .mn-sec > a, .mn-out { min-height: 42px; display: flex; align-items: center; color: var(--text); background: none; border: none; font: 500 .95rem inherit; font-family: inherit; cursor: pointer; padding: 0; text-align: left; }
 .mn-sec > a.btn { color: #fff; justify-content: center; }
+.mn-admin-cta { background: var(--bronze-soft); color: var(--primary) !important; font-weight: 700 !important; padding: 0 10px !important; border-radius: 8px; border: 1px solid var(--primary); margin-bottom: 6px; justify-content: center; }
 .mn-h { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
 .mn-user { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; } .mn-user small { display: block; color: var(--muted); font-size: .8rem; }
 .av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 800; }

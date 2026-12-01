@@ -9,4 +9,6 @@
 const props = defineProps({ p: Object })
 const go = n => { props.p.page.value = n; window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
 </script>
-<style scoped>.pg { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 14px; }</style>
+<style scoped>
+.pg { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 14px; }
+</style>
