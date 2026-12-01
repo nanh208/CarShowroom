@@ -13,4 +13,6 @@ const text = computed(() => {
 onMounted(() => { t = setInterval(() => now.value = Date.now(), 1000) })
 onUnmounted(() => clearInterval(t))
 </script>
-<style scoped>.cd { font-variant-numeric: tabular-nums; font-weight: 800; }</style>
+<style scoped>
+.cd { font-variant-numeric: tabular-nums; font-weight: 800; }
+</style>
