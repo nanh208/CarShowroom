@@ -49,7 +49,6 @@ onMounted(async () => { if (auth.loggedIn) try { alerts.value = (await api.get('
 <style scoped>
 .whead { gap: 10px; flex-wrap: wrap; } .shr { gap: 8px; }
 .shbox { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0 14px; } .shbox .input { flex: 1 1 280px; min-width: 0; font-size: .8rem; }
-
 .grid-w { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
 .wi { display: flex; flex-direction: column; gap: 8px; }
 .alerts { display: flex; flex-wrap: wrap; gap: 6px; }

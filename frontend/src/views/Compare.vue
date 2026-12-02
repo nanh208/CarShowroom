@@ -73,7 +73,6 @@ const add = p => {
 <style scoped>
 .tools { gap: 10px; flex-wrap: wrap; margin-bottom: 10px; } .exp { gap: 6px; flex-wrap: wrap; }
 @media print { .tools, .rm, .addslot, .head .btn { display: none !important; } }
-
 .diffonly { margin-bottom: 16px; }
 .flush { padding: 0; overflow: hidden; }
 .cmp { width: 100%; border-collapse: collapse; table-layout: fixed; }

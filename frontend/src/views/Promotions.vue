@@ -6,7 +6,7 @@
       <div class="fh"><h2>⚡ Flash sale</h2><span class="muted small">Số lượng có hạn — giá áp dụng tự động khi thêm vào giỏ</span></div>
       <div class="grid fgrid">
         <router-link v-for="f in flash" :key="f.flash.id" v-reveal :to="`/products/${f.product.id}`" class="fcard card">
-          <img loading="lazy" decoding="async" :src="f.product.images?.[0]" alt="" />
+          <div class="fthumb"><img loading="lazy" decoding="async" :src="f.product.images?.[0]" alt="" /></div>
           <div class="fb">
             <b>{{ f.product.name }}</b>
             <div><span class="price">{{ vnd(f.flash.salePrice) }}</span> <s class="muted small">{{ vnd(f.product.price) }}</s></div>
@@ -55,12 +55,13 @@ onMounted(async () => {
 .sec { margin-bottom: 40px; } .fh { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; } .fh h2 { margin: 0; }
 .fgrid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .fcard { padding: 0; overflow: hidden; color: var(--text); transition: border-color .15s ease-out; } .fcard:hover { border-color: var(--bronze); }
-.fcard img { width: 100%; aspect-ratio: 4/3; object-fit: cover; } .fb { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
-.bar { height: 6px; background: #f1e6d6; border-radius: 3px; overflow: hidden; } .bar i { display: block; height: 100%; background: linear-gradient(90deg, #e2583e, #f0a35b); }
+.fthumb { position: relative; overflow: hidden; aspect-ratio: 4/3; }
+.fcard img { width: 100%; height: 100%; object-fit: cover; display: block; } .fb { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.bar { height: 6px; background: var(--bg-2, #f1e6d6); border-radius: 3px; overflow: hidden; } .bar i { display: block; height: 100%; background: linear-gradient(90deg, #e2583e, #f0a35b); }
 .red { color: var(--danger); }
 .promos { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .promo { position: relative; border-radius: var(--radius); padding: 28px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-.tag { position: absolute; top: 14px; right: 14px; font-size: .72rem; padding: 3px 8px; border-radius: 99px; background: #fff; border: 1px solid var(--border); color: var(--bronze); }
+.tag { position: absolute; top: 14px; right: 14px; font-size: .72rem; padding: 3px 8px; border-radius: 99px; background: var(--surface, #fff); border: 1px solid var(--border); color: var(--bronze); }
 .pct { font-size: 2.2rem; font-weight: 800; color: var(--bronze); }
-.code { margin-top: 10px; align-self: flex-start; background: #fff; color: var(--text); border: 1px dashed var(--bronze); border-radius: 8px; padding: 8px 14px; font-weight: 700; font-family: inherit; cursor: pointer; letter-spacing: .05em; }
+.code { margin-top: 10px; align-self: flex-start; background: var(--surface, #fff); color: var(--text); border: 1px dashed var(--bronze); border-radius: 8px; padding: 8px 14px; font-weight: 700; font-family: inherit; cursor: pointer; letter-spacing: .05em; }
 </style>
