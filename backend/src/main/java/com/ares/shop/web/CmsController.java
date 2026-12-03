@@ -55,10 +55,10 @@ public class CmsController {
     @GetMapping("/api/public/posts")
     public Map<String, Object> list(@RequestParam(required = false) String kind, @RequestParam(required = false) String tag, @RequestParam(required = false) String q,
                                     @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "9") int size) {
-        String nq = q == null ? "" : BotController.norm(q);
+        String nq = q == null ? "" : com.ares.shop.util.TextNormalizer.norm(q);
         List<Post> all = posts.findByStatusOrderByPublishedAtDesc("PUBLISHED").stream().filter(CmsController::live)
             .filter(p -> kind == null || kind.isBlank() || kind.equalsIgnoreCase(p.kind)).filter(p -> tag == null || tag.isBlank() || p.tags.contains(tag))
-            .filter(p -> nq.isEmpty() || BotController.norm(p.title + " " + p.excerpt + " " + String.join(" ", p.tags)).contains(nq)).toList();
+            .filter(p -> nq.isEmpty() || com.ares.shop.util.TextNormalizer.norm(p.title + " " + p.excerpt + " " + String.join(" ", p.tags)).contains(nq)).toList();
         size = Math.max(1, Math.min(size, 30));
         return Map.of("content", all.stream().skip((long) page * size).limit(size).map(this::card).toList(), "totalElements", all.size(), "page", page, "size", size);
     }

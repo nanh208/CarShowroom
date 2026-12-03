@@ -2,13 +2,13 @@ package com.ares.shop.service;
 
 import com.ares.shop.model.Product;
 import com.ares.shop.repo.ProductRepo;
-import com.ares.shop.web.BotController;
+import com.ares.shop.util.TextNormalizer;
 import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.regex.*;
 
 /**
- * Tìm kiếm thông minh dùng chung cho trang sản phẩm, autocomplete và chatbot:
+ * Tìm kiếm thông minh dùng chung cho trang sản phẩm và autocomplete:
  * bỏ dấu, từ đồng nghĩa, chịu lỗi gõ (Levenshtein), trích thực thể tỉ lệ / thương hiệu / giá / tuổi.
  */
 @Service
@@ -24,7 +24,7 @@ public class SearchService {
         Map.entry("hotwheels", "hot wheels"), Map.entry("dieu khien", "rc"), Map.entry("remote", "rc"), Map.entry("xe dieu khien", "rc"),
         Map.entry("pin", "battery"), Map.entry("sac", "charger"), Map.entry("lop", "tire"), Map.entry("banh", "tire"),
         Map.entry("gtr", "gt-r"), Map.entry("skyline", "nissan skyline"), Map.entry("911", "porsche 911"), Map.entry("f1", "formula"));
-    static final Set<String> STOP = new HashSet<>(BotController.STOP);
+    static final Set<String> STOP = new HashSet<>(Set.of("cho", "toi", "minh", "ban", "shop", "co", "khong", "la", "gi", "nao", "the", "voi", "mot", "can", "muon", "tim", "mua", "xem", "ve", "cua", "va", "hay", "duoc", "nhe", "a", "oi", "em", "anh", "chi", "hoi", "o", "dau", "bao", "nhieu", "gia", "san", "pham", "loai"));
     static { STOP.addAll(Set.of("xe", "mo", "hinh", "duoi", "tren", "tuoi", "re", "dep", "tang", "qua", "be", "tre", "ti", "le", "ty", "scale", "k", "tr", "trieu")); }
     static final Pattern SCALE = Pattern.compile("\\b1\\s*[:/]\\s*(\\d{1,3})\\b");
     static final Pattern MAXP = Pattern.compile("(duoi|<|toi da|max)\\s*(\\d+)\\s*(k|tr|trieu)?");
@@ -61,14 +61,14 @@ public class SearchService {
         return v;
     }
     static String hay(Product p) {
-        return BotController.norm(p.name + " " + (p.brand == null ? "" : p.brand.name) + " " + p.type + " " + p.scale + " " + p.grp + " " + (p.sku == null ? "" : p.sku)
+        return TextNormalizer.norm(p.name + " " + (p.brand == null ? "" : p.brand.name) + " " + p.type + " " + p.scale + " " + p.grp + " " + (p.sku == null ? "" : p.sku)
             + " " + ("RC".equals(p.type) ? "rc" : "") + " " + (p.specs == null ? "" : String.join(" ", p.specs.values())));
     }
 
     public Parsed parse(String q) { return parse(q, products.findAll()); }
 
     public Parsed parse(String q, List<Product> all) {
-        String n = synonyms(BotController.norm(q == null ? "" : q));
+        String n = synonyms(TextNormalizer.norm(q == null ? "" : q));
         String scale = null; Matcher m = SCALE.matcher(n); if (m.find()) { scale = "1:" + m.group(1); n = m.replaceAll(" "); }
         Long maxP = null, minP = null; Integer age = null;
         m = MAXP.matcher(n); if (m.find()) { maxP = money(m.group(2), m.group(3)); n = m.replaceAll(" "); }
@@ -76,7 +76,7 @@ public class SearchService {
         m = AGE.matcher(n); if (m.find()) { age = Integer.parseInt(m.group(1)); n = m.replaceAll(" "); }
         Set<String> vocab = vocab(all);
         Map<String, String> brands = new HashMap<>();
-        for (Product p : all) if (p.brand != null) brands.put(BotController.norm(p.brand.name), p.brand.name);
+        for (Product p : all) if (p.brand != null) brands.put(TextNormalizer.norm(p.brand.name), p.brand.name);
         String brand = null; String nn = " " + n + " ";
         for (var b : brands.entrySet()) if (nn.contains(" " + b.getKey() + " ")) { brand = b.getValue(); nn = nn.replace(" " + b.getKey() + " ", " "); }
         List<String> terms = new ArrayList<>(); boolean fixed = false; List<String> outWords = new ArrayList<>();
@@ -102,7 +102,7 @@ public class SearchService {
         List<Product> all = products.findAll().stream().filter(p -> !onlyActive || p.active).toList();
         Parsed ps = parse(q, all);
         List<Product> base = all.stream().filter(p -> (ps.scale() == null || ps.scale().equals(p.scale))
-            && (ps.brand() == null || (p.brand != null && p.brand.name.equalsIgnoreCase(ps.brand())) || hay(p).contains(BotController.norm(ps.brand())))
+            && (ps.brand() == null || (p.brand != null && p.brand.name.equalsIgnoreCase(ps.brand())) || hay(p).contains(TextNormalizer.norm(ps.brand())))
             && (ps.maxPrice() == null || p.price <= ps.maxPrice()) && (ps.minPrice() == null || p.price >= ps.minPrice())
             && (ps.age() == null || p.ageMin <= ps.age())).toList();
         if (ps.terms().isEmpty()) return sortBest(base, ps);
@@ -112,6 +112,6 @@ public class SearchService {
             .filter(e -> e.getValue() > 0).sorted((a, b) -> Long.compare(b.getValue(), a.getValue())).map(Map.Entry::getKey).toList();
     }
     private List<Product> sortBest(List<Product> l, Parsed ps) {
-        return l.stream().sorted(Comparator.comparingInt((Product p) -> BotController.norm(p.name).contains(String.join(" ", ps.terms())) ? 0 : 1).thenComparing(p -> -p.sold)).toList();
+        return l.stream().sorted(Comparator.comparingInt((Product p) -> TextNormalizer.norm(p.name).contains(String.join(" ", ps.terms())) ? 0 : 1).thenComparing(p -> -p.sold)).toList();
     }
 }

@@ -99,7 +99,7 @@ public class V16OpsController {
             .header(HttpHeaders.CACHE_CONTROL, "no-store").body(b);
     }
     static String sortCode(String city, String carrier) {
-        String n = city == null ? "" : BotController.norm(city);
+        String n = com.ares.shop.util.TextNormalizer.norm(city);
         String r = n.contains("ho chi minh") || n.contains("hcm") ? "HCM" : n.contains("ha noi") ? "HN" : n.contains("da nang") ? "DN" : n.contains("can tho") ? "CT" : n.contains("hai phong") ? "HP" : "TINH";
         return ("GHTK".equals(carrier) ? "K-" : "N-") + r;
     }
