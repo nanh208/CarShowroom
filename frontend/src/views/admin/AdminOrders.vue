@@ -48,7 +48,7 @@
         <p v-if="view.cancelReason" class="small" style="color:var(--danger)">Lý do huỷ: {{ view.cancelReason }}</p>
         <p><b>Tổng: {{ vnd(view.total) }}</b> — Đã thu {{ vnd(view.paidAmount) }} ({{ PAY_METHOD[view.paymentMethod] }}<span v-if="view.installmentMonths">, {{ view.installmentMonths }} tháng</span>)</p>
         <p class="small">Vận chuyển: <b>{{ view.shippingMethod === 'EXPRESS' ? 'Giao nhanh' : 'Tiêu chuẩn' }}</b><span v-if="view.etaFrom"> · Dự kiến {{ d(view.etaFrom) }} – {{ d(view.etaTo) }}</span><span v-if="view.guest"> · Khách vãng lai</span></p>
-        <p v-if="view.bundleDiscount || view.creditUsed" class="small">Combo −{{ vnd(view.bundleDiscount || 0) }} · Ví/thẻ quà −{{ vnd(view.creditUsed || 0) }}</p>
+        <p v-if="view.creditUsed" class="small">Ví/thẻ quà −{{ vnd(view.creditUsed || 0) }}</p>
         <div class="rf">
           <div class="row between"><b>Hoàn tiền</b><small class="muted">Đã hoàn {{ vnd(view.refundedAmount || 0) }} / {{ vnd(view.paidAmount) }}</small></div>
           <div v-if="view.paidAmount > (view.refundedAmount || 0)" class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">

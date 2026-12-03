@@ -49,11 +49,6 @@
           <div class="grid grid-4"><ProductCard v-for="(x, i) in flash" :key="x.flash.id" v-reveal :p="x.product" :flash="x.flash" /></div>
         </section>
 
-        <section v-if="bundles.length && show('bundles')" class="block" :style="ord('bundles')">
-          <div class="bh"><h2>{{ $t('Combo ưu đãi') }}</h2><router-link to="/bundles">{{ $t('Tất cả combo →') }}</router-link></div>
-          <div class="bgrid"><BundleCard v-for="b in bundles.slice(0, 3)" :key="b.bundle.id" :b="b" /></div>
-        </section>
-
         <div v-if="show('featured')" :style="ord('featured')">
         <section v-for="(s, si) in sections" :key="s.title" class="block">
           <div class="bh"><h2>{{ s.title }}</h2><router-link :to="s.to">{{ $t('Xem tất cả →') }}</router-link></div>
@@ -103,14 +98,13 @@ import CountUp from '../components/CountUp.vue'
 import Skeleton from '../components/Skeleton.vue'
 import ProductCard from '../components/ProductCard.vue'
 import HeroV2 from '../components/HeroV2.vue'
-import BundleCard from '../components/BundleCard.vue'
 import { theme } from '../stores/theme'
 import { vnd, d, catalog, loadCatalog } from '../format'
 import { usePrefs } from '../stores/prefs'
 
 const prefs = usePrefs()
 const reco = ref({ personal: false, items: [] })
-const layout = ref([]), bundles = ref([])
+const layout = ref([])
 const show = k => { const x = layout.value.find(l => l.key === k); return !x || x.visible !== false }
 const ord = k => ({ order: Math.max(0, layout.value.findIndex(l => l.key === k)) })
 const all = ref([]), loading = ref(true), reviews = ref([]), banners = ref([]), flash = ref([]), totalProducts = ref(0)
@@ -147,7 +141,6 @@ onMounted(async () => {
   t = setInterval(() => { if (!pause.value && hero.value.length) cur.value = (cur.value + 1) % hero.value.length }, 5500)
   api.get('/banners').then(r => { banners.value = r.data })
   api.get('/public/home-layout').then(r => { layout.value = r.data }).catch(() => {})
-  api.get('/public/bundles').then(r => { bundles.value = r.data }).catch(() => {})
   // tồn kho flash sale cập nhật trực tiếp
   ft = setInterval(async () => { if (document.hidden || !flash.value.length) return
     const { data } = await api.get('/flash-sales'); const m = Object.fromEntries(data.map(x => [x.flash.id, x]))

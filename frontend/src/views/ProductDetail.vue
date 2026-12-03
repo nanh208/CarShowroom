@@ -54,7 +54,6 @@
 
       <p class="desc">{{ p.description }}</p>
 
-      <section v-if="pBundles.length" class="pbundles"><h3>Mua kèm tiết kiệm hơn</h3><div class="bgrid"><BundleCard v-for="b in pBundles" :key="b.bundle.id" :b="b" /></div></section>
 
       <div class="specs">
         <button class="specs-h" @click="specsOpen = !specsOpen"><span>Thông số kỹ thuật</span><i :class="{ open: specsOpen }">⌄</i></button>
@@ -146,7 +145,6 @@ import { useCart } from '../stores/cart'
 import ProductCard from '../components/ProductCard.vue'
 import { flyToCart } from '../motion'
 import BuyNowButton from '../components/BuyNowButton.vue'
-import BundleCard from '../components/BundleCard.vue'
 import ScaleGuide from '../components/ScaleGuide.vue'
 import Viewer360 from '../components/Viewer360.vue'
 
@@ -154,7 +152,7 @@ const route = useRoute(), router = useRouter(), cart = useCart(), prefs = usePre
 const p = ref(null), related = ref([]), variants = ref([]), flashes = ref([]), suggested = ref([]), gal = ref(null)
 const rv = ref({}), mine = reactive({ rating: 5, comment: '', images: [] }), sending = ref(false), uploading = ref(false), showAll = ref(false), rf = ref('all')
 const model3d = computed(() => p.value?.model3d || (p.value?.type === 'RC' ? '/models/rc-truck.glb' : ['MODEL', 'KIT', 'DISPLAY'].includes(p.value?.type) ? '/models/car.glb' : ''))
-const guide = ref(false), v360 = ref(''), pBundles = ref([]), nEmail = ref(''), nDone = ref(false), eta = ref(null)
+const guide = ref(false), v360 = ref(''), nEmail = ref(''), nDone = ref(false), eta = ref(null)
 const voted = reactive(JSON.parse(localStorage.getItem('helpfulVotes') || '{}'))
 const etaCity = computed(() => auth.user?.city || localStorage.getItem('etaCity') || 'TP. Hồ Chí Minh')
 const etaLabel = computed(() => { if (!eta.value) return ''; const f = x => new Date(x + 'T00:00:00').toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit' }); return eta.value.etaFrom === eta.value.etaTo ? f(eta.value.etaFrom) : `${f(eta.value.etaFrom)} – ${f(eta.value.etaTo)}` })
@@ -204,7 +202,6 @@ async function load() {
   if (route.hash) nextTick(() => setTimeout(() => document.querySelector(route.hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300))
   prefs.viewed(p.value); loadReviews(p.value.id); nDone.value = false
   api.get(`/products/${p.value.id}/also-bought`).then(r => { also.value = r.data }).catch(() => { also.value = [] })
-  api.get('/public/bundles', { params: { productId: p.value.id } }).then(r => { pBundles.value = r.data }).catch(() => {})
   api.get('/public/shipping-options', { params: { city: etaCity.value, amount: 0 } }).then(r => { eta.value = r.data[0] }).catch(() => {})
   const relIds = new Set([p.value.id, ...related.value.map(r => r.id)])
   api.get('/products', { params: { type: p.value.type, size: 8, sort: 'bestseller' } }).then(r => { suggested.value = r.data.content.filter(x => !relIds.has(x.id)).slice(0, 4) })
@@ -229,7 +226,6 @@ watch(() => route.params.id, id => id && load(), { immediate: true })
 .lnk { background: none; border: none; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 .notify { border: 1.5px dashed var(--accent); padding: 12px 14px; margin: 12px 0; display: flex; flex-direction: column; gap: 6px; } .notify span { font-size: .86rem; color: var(--muted); }
 .notify .row { gap: 8px; flex-wrap: nowrap; } .notify .input { min-width: 0; }
-.pbundles { margin: 18px 0; } .pbundles h3 { margin-bottom: 10px; } .bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
 .helpful { margin-top: 8px; background: none; border: 1px solid var(--border); padding: 4px 10px; font: 500 .78rem inherit; font-family: inherit; cursor: pointer; color: var(--text-2, var(--text)); }
 .helpful.on { border-color: var(--accent); color: var(--accent); background: var(--bronze-soft); }
 

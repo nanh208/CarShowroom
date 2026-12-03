@@ -53,8 +53,7 @@
             <router-link v-if="o.status === 'COMPLETED' && i.productId" :to="`/products/${i.productId}#write-review`" class="btn btn-sm btn-outline rvb">★ Đánh giá</router-link>
           </div>
           <div class="row between"><span>Tạm tính</span><span>{{ vnd(o.subtotal) }}</span></div>
-          <div v-if="o.bundleDiscount" class="row between"><span>Combo ưu đãi</span><span>−{{ vnd(o.bundleDiscount) }}</span></div>
-          <div v-if="o.discount - (o.bundleDiscount || 0) > 0" class="row between"><span>Giảm giá<template v-if="o.promoCode"> ({{ o.promoCode }})</template></span><span>−{{ vnd(o.discount - (o.bundleDiscount || 0)) }}</span></div>
+          <div v-if="o.discount" class="row between"><span>Giảm giá<template v-if="o.promoCode"> ({{ o.promoCode }})</template></span><span>−{{ vnd(o.discount) }}</span></div>
           <div v-if="o.pointsDiscount" class="row between"><span>Dùng {{ o.pointsUsed }} điểm</span><span>−{{ vnd(o.pointsDiscount) }}</span></div>
           <div class="row between"><span>Phí vận chuyển<small v-if="o.shippingMethod === 'EXPRESS'" class="muted"> (hoả tốc)</small></span><span>{{ o.shippingFee ? vnd(o.shippingFee) : 'Miễn phí' }}</span></div>
           <div v-if="o.giftFee" class="row between"><span>Gói quà</span><span>{{ vnd(o.giftFee) }}</span></div>

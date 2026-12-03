@@ -38,8 +38,6 @@
       <div class="card summary">
         <h3>{{ $t('Tóm tắt') }}</h3>
         <div class="row between"><span>Tạm tính ({{ cart.count }} sp)</span><b>{{ vnd(cart.subtotal) }}</b></div>
-        <div v-if="bundleOff" class="row between ok"><span>{{ $t('Combo ưu đãi') }}</span><b>−{{ vnd(bundleOff) }}</b></div>
-        <router-link v-else to="/bundles" class="small">{{ $t('🎁 Xem combo mua 2 tặng 1, giá gói →') }}</router-link>
         <div class="ship">
           <div class="road"><div class="fill" :style="{ width: Math.min(100, cart.subtotal * 100 / free) + '%' }" /><span class="car" :style="{ left: Math.min(100, cart.subtotal * 100 / free) + '%' }">🚚</span></div>
           <small v-if="cart.subtotal >= free" class="ok">{{ $t('Đơn hàng được miễn phí vận chuyển!') }}</small>
@@ -72,9 +70,7 @@ import { toast } from '../stores/prefs'
 import { addById } from '../cartAdd'
 import { vnd, ago, catalog, loadCatalog } from '../format'
 const cart = useCart(), auth = useAuth(); loadCatalog()
-const bundleOff = ref(0), carts = ref([]), cname = ref(''), busy = ref(false)
-const quote = async () => { bundleOff.value = cart.items.length ? (await api.post('/public/bundle-quote', cart.items.map(i => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity })))).data.discount : 0 }
-watch(() => cart.items.map(i => i.key + i.quantity).join(), () => quote().catch(() => {}), { immediate: true })
+const carts = ref([]), cname = ref(''), busy = ref(false)
 const loadCarts = async () => { if (!auth.loggedIn) return; carts.value = (await api.get('/account/saved-carts')).data.map(c => ({ ...c, items: JSON.parse(c.itemsJson || '[]') })) }
 async function saveCart() {
   try { await api.post('/account/saved-carts', { name: cname.value, items: cart.items.map(i => ({ productId: i.productId, variantId: i.variantId, name: i.name, image: i.image, quantity: i.quantity, unitPrice: i.unitPrice })) }); cname.value = ''; toast('Đã lưu giỏ hàng'); loadCarts() }

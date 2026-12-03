@@ -15,16 +15,16 @@ import java.util.*;
 @RestController
 public class ShopPlusController {
     private final OrderRepo orders; private final ProductRepo products; private final UserRepo users; private final OrderService orderService;
-    private final GiftCardRepo giftCards; private final ReferralRepo referrals; private final BundleRepo bundles; private final SavedCartRepo saved;
+    private final GiftCardRepo giftCards; private final ReferralRepo referrals; private final SavedCartRepo saved;
     private final ReviewRepo reviews; private final ReviewVoteRepo votes; private final StockNotifyRepo notifyMe;
     private final MailService mail; private final SettingRepo settings; private final PromotionRepo promos; private final EmailLogRepo emails;
     private final ObjectMapper json = new ObjectMapper();
 
     public ShopPlusController(OrderRepo orders, ProductRepo products, UserRepo users, OrderService orderService, GiftCardRepo giftCards, ReferralRepo referrals,
-                              BundleRepo bundles, SavedCartRepo saved, ReviewRepo reviews, ReviewVoteRepo votes,
+                              SavedCartRepo saved, ReviewRepo reviews, ReviewVoteRepo votes,
                               StockNotifyRepo notifyMe, MailService mail, SettingRepo settings, PromotionRepo promos, EmailLogRepo emails) {
         this.orders = orders; this.products = products; this.users = users; this.orderService = orderService; this.giftCards = giftCards;
-        this.referrals = referrals; this.bundles = bundles; this.saved = saved; this.reviews = reviews; this.votes = votes;
+        this.referrals = referrals; this.saved = saved; this.reviews = reviews; this.votes = votes;
         this.notifyMe = notifyMe; this.mail = mail; this.settings = settings; this.promos = promos; this.emails = emails;
     }
 
@@ -105,28 +105,6 @@ public class ShopPlusController {
         return Map.of("code", best.code, "discount", bd, "title", Optional.ofNullable(best.title).orElse(best.code));
     }
 
-    // ===== Combo / Bundle =====
-    @GetMapping("/api/public/bundles")
-    public List<Map<String, Object>> bundleList(@RequestParam(required = false) Long productId) {
-        return bundles.findByActiveTrueOrderBySortOrderAsc().stream().filter(b -> productId == null || b.productIds.contains(productId)).map(b -> {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("bundle", b);
-            var ps = b.productIds.stream().distinct().map(id -> products.findById(id).filter(p -> p.active).orElse(null)).filter(Objects::nonNull)
-                    .map(p -> Map.of("id", p.id, "name", p.name, "price", p.price, "image", p.images.isEmpty() ? "" : p.images.get(0), "stock", p.stock, "hasVariants", p.hasVariants)).toList();
-            m.put("products", ps);
-            if ("FIXED".equals(b.kind)) { long sum = ps.stream().mapToLong(x -> (long) x.get("price")).sum(); m.put("sum", sum); m.put("save", Math.max(0, sum - b.bundlePrice)); }
-            return m;
-        }).toList();
-    }
-    @PostMapping("/api/public/bundle-quote")
-    public Map<String, Object> bundleQuote(@RequestBody List<OrderService.ItemReq> items) {
-        List<OrderItem> its = new ArrayList<>();
-        for (var r : items) products.findById(r.productId()).ifPresent(p -> {
-            OrderItem i = new OrderItem(); i.productId = p.id; i.quantity = Math.max(1, r.quantity());
-            long unit = p.price; var f = orderService.liveFlash(p.id, r.variantId()); if (f.isPresent()) unit = f.get().salePrice; i.unitPrice = unit; its.add(i); });
-        return Map.of("discount", orderService.bundleDiscount(its));
-    }
-
     // ===== Báo khi có hàng (email) =====
     public record NotifyReq(Long productId, String email) {}
     @PostMapping("/api/public/notify-me")
@@ -147,7 +125,7 @@ public class ShopPlusController {
     }
 
     // ===== Bố cục trang chủ (admin sắp xếp) =====
-    public static final List<String> HOME_SECTIONS = List.of("hero", "flash", "bundles", "featured", "recent", "reviews");
+    public static final List<String> HOME_SECTIONS = List.of("hero", "flash", "featured", "recent", "reviews");
     @GetMapping("/api/public/home-layout")
     public List<Map<String, Object>> homeLayout() {
         try {

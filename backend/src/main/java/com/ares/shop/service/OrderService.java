@@ -23,7 +23,6 @@ public class OrderService {
 
     private final ProductRepo products; private final VariantRepo variants; private final PromotionRepo promos; private final OrderRepo orders;
     private final FlashSaleRepo flash; private final UserRepo users; private final PointRepo points; private final NotifyService notify; private final StockRepo stock;
-    @org.springframework.beans.factory.annotation.Autowired private BundleRepo bundles;
     @org.springframework.beans.factory.annotation.Autowired private MailService mail;
     @org.springframework.beans.factory.annotation.Autowired private GiftCardRepo giftCards;
     @org.springframework.beans.factory.annotation.Autowired private ReferralRepo referrals;
@@ -133,8 +132,6 @@ public class OrderService {
             o.items.add(oi);
             o.subtotal += unit * it.quantity();
         }
-        o.bundleDiscount = bundleDiscount(o.items);
-        if (o.bundleDiscount == 0) o.bundleDiscount = null;
         boolean freeShip = false;
         String promoCode = r.promoCode();
         if (Boolean.TRUE.equals(r.autoBestPromo()) && isBlank(promoCode)) {
@@ -151,8 +148,6 @@ public class OrderService {
             o.promoCode = p.code; o.discount = discount(p, o.subtotal); freeShip = p.kind == Enums.VoucherKind.FREESHIP;
             p.usedCount++; promos.save(p);
         }
-        long bd = o.bundleDiscount == null ? 0 : o.bundleDiscount;
-        o.discount = Math.min(o.discount + bd, o.subtotal);
         // Mã giới thiệu: giảm 50.000đ cho đơn đầu tiên của tài khoản mới; người giới thiệu nhận 100 điểm
         if (u != null && !isBlank(r.referralCode())) {
             Referral ref = referrals.findByCodeIgnoreCase(r.referralCode().trim()).orElseThrow(() -> ApiException.bad("Mã giới thiệu không tồn tại"));
@@ -282,30 +277,6 @@ public class OrderService {
         StockMovement m = new StockMovement(); m.productId = p.id; m.variantId = v == null ? null : v.id;
         m.productName = p.name + (v == null ? "" : " – " + v.name); m.delta = delta; m.after = v == null ? p.stock : v.stock;
         m.reason = reason; m.byUser = by; stock.save(m);
-    }
-
-    /** Combo: mua X tặng Y (miễn phí món rẻ nhất trong mỗi nhóm) hoặc giá gói cố định. */
-    public long bundleDiscount(List<OrderItem> items) {
-        long total = 0;
-        for (Bundle b : bundles.findByActiveTrueOrderBySortOrderAsc()) {
-            if (b.productIds.isEmpty()) continue;
-            if ("FIXED".equals(b.kind)) {
-                int sets = Integer.MAX_VALUE; long one = 0;
-                for (Long pid : new java.util.LinkedHashSet<>(b.productIds)) {
-                    var its = items.stream().filter(i -> pid.equals(i.productId)).toList();
-                    int q = its.stream().mapToInt(i -> i.quantity).sum(); sets = Math.min(sets, q);
-                    one += its.isEmpty() ? 0 : its.stream().mapToLong(i -> i.unitPrice).min().getAsLong();
-                }
-                if (sets > 0 && sets != Integer.MAX_VALUE && one > b.bundlePrice) total += (one - b.bundlePrice) * sets;
-            } else {
-                List<Long> units = new ArrayList<>();
-                for (OrderItem i : items) if (b.productIds.contains(i.productId)) for (int k = 0; k < i.quantity; k++) units.add(i.unitPrice);
-                units.sort(java.util.Comparator.reverseOrder());
-                int group = Math.max(1, b.buyQty + b.getQty);
-                for (int g = 0; g + group <= units.size(); g += group) for (int k = 0; k < b.getQty; k++) total += units.get(g + group - 1 - k);
-            }
-        }
-        return total;
     }
 
     private static boolean isBlank(String s) { return s == null || s.isBlank(); }
