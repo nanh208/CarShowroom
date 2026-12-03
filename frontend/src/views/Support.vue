@@ -3,14 +3,12 @@
     <Breadcrumb :items="[{ label: 'Dịch vụ & Hỗ trợ' }]" />
     <h1>Trung tâm hỗ trợ</h1>
     <p class="muted">Chúng tôi luôn sẵn sàng giúp bạn chọn đồ chơi, xử lý đơn hàng, bảo hành và kỹ thuật RC.</p>
-
     <div class="channels">
       <a v-reveal :href="`tel:${HOTLINE.replace(/\s/g, '')}`" class="ch"><span>📞</span><b>Hotline {{ HOTLINE }}</b><small>8:00 – 21:00 mỗi ngày, miễn phí</small></a>
       <button v-reveal class="ch" @click="openChat"><span>💬</span><b>Chat trực tuyến</b><small>Nhân viên trả lời trong vài phút</small></button>
       <a v-reveal href="#ticket" class="ch"><span>🎫</span><b>Gửi phiếu hỗ trợ</b><small>Phản hồi trong 24 giờ</small></a>
       <router-link v-reveal to="/faq" class="ch"><span>❓</span><b>Câu hỏi thường gặp</b><small>Vận chuyển, đổi trả, pin LiPo…</small></router-link>
     </div>
-
     <div class="grid grid-2 two">
       <section id="warranty" v-reveal class="card">
         <h3>🛡 Tra cứu bảo hành</h3>
@@ -28,7 +26,6 @@
           </div>
         </div>
       </section>
-
       <section id="ticket" v-reveal class="card">
         <h3>🎫 Gửi phiếu hỗ trợ</h3>
         <template v-if="auth.loggedIn">
@@ -48,7 +45,6 @@
         <p v-else class="muted"><router-link :to="{ path: '/login', query: { redirect: '/support#ticket' } }">Đăng nhập</router-link> để gửi và theo dõi phiếu hỗ trợ. Hoặc chat trực tuyến không cần đăng nhập.</p>
       </section>
     </div>
-
     <section v-reveal class="card policy">
       <div><b>🚚 Vận chuyển</b><p>Nội thành HCM/HN 20.000đ, lân cận 30.000đ, tỉnh khác 40.000đ. Freeship cho đơn từ {{ vnd(catalog.options.freeShipFrom) }}.</p></div>
       <div><b>↩ Đổi trả 7 ngày</b><p>Gửi yêu cầu trong trang đơn hàng kèm ảnh. Lỗi nhà sản xuất: ARES chịu phí ship 2 chiều.</p></div>
@@ -73,9 +69,10 @@ const openChat = () => dispatchEvent(new Event('open-chat'))
 async function lookup() { wErr.value = ''; wr.value = null; try { wr.value = (await api.get('/warranty', { params: w })).data } catch (e) { wErr.value = errMsg(e) } }
 async function createTicket() {
   tErr.value = ''
+  if (!auth.loggedIn) { router.push('/login?redirect=/support'); return }
   try { const { data } = await api.post('/tickets', t); toast('Đã tạo phiếu ' + data.code); router.push(`/support/tickets/${data.code}`) } catch (e) { tErr.value = errMsg(e) }
 }
-onMounted(async () => { loadCatalog(); if (auth.loggedIn) mine.value = (await api.get('/tickets')).data.slice(0, 5) })
+onMounted(async () => { try { const draft=sessionStorage.getItem('ares-support-draft'); if(auth.loggedIn && draft){Object.assign(t,JSON.parse(draft));sessionStorage.removeItem('ares-support-draft')} } catch {} loadCatalog(); if (auth.loggedIn) mine.value = (await api.get('/tickets')).data.slice(0, 5) })
 </script>
 <style scoped>
 .channels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0; }

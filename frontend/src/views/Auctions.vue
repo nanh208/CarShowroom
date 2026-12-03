@@ -42,15 +42,13 @@ onUnmounted(() => clearInterval(t))
 .acard { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; color: var(--text); transition: .25s; display: flex; flex-direction: column; }
 .acard:hover { border-color: rgba(168,122,60,.35); color: var(--text); }
 .img { position: relative; } .img img { width: 100%; aspect-ratio: 16/10; object-fit: cover; }
-.img .badge { position: absolute; top: 10px; left: 10px; }
-.st-LIVE { background: var(--danger); color: var(--text); } .st-SCHEDULED { background: var(--primary); color: var(--text); } .st-ENDED { background: #475569; }
+.img .badge { position: absolute; top: 10px; left: 10px; z-index: 5; }
+.st-LIVE { background: var(--danger); color: #fff; } .st-SCHEDULED { background: var(--primary); color: #fff; } .st-ENDED { background: #475569; color: #fff; }
 .body { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 .name { font-size: 1.02rem; }
 .agrid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
 .acard { border-radius: var(--radius) !important; transition: border-color .15s ease-out; }
-
 .acard .img { aspect-ratio: 16/10; overflow: hidden; } .acard .img img { width: 100%; height: 100%; object-fit: cover; }
-
 .acard .body { padding: 24px !important; gap: 12px !important; }
 .acard .name { font-size: 1.2rem; }
 .acard .price { font-size: 1.3rem; }
