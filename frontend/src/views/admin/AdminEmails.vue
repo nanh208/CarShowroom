@@ -19,7 +19,7 @@
 import { ref, computed, onMounted } from 'vue'
 import api from '../../api'
 import { dt, ago } from '../../format'
-const KIND = { INVOICE: 'Hoá đơn', CART_REMINDER: 'Nhắc giỏ hàng', LOW_STOCK: 'Tồn kho thấp', BACK_IN_STOCK: 'Có hàng lại', GIFT_CARD: 'Thẻ quà', REFUND: 'Hoàn tiền' }
+const KIND = { INVOICE: 'Hoá đơn', LOW_STOCK: 'Tồn kho thấp', BACK_IN_STOCK: 'Có hàng lại', GIFT_CARD: 'Thẻ quà', REFUND: 'Hoàn tiền' }
 const list = ref([]), kind = ref(''), cur = ref(null)
 const kinds = computed(() => ['', ...new Set(list.value.map(m => m.kind))])
 const shown = computed(() => list.value.filter(m => !kind.value || m.kind === kind.value))

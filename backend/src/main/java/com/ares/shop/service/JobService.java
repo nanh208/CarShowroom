@@ -13,16 +13,15 @@ import java.util.function.Supplier;
 /** Tác vụ nền định kỳ (@Scheduled). Mỗi lần chạy ghi JobRun; admin xem & chạy tay ở /admin/jobs. */
 @Service
 public class JobService {
-    private final AbandonedCartRepo carts; private final ProductRepo products; private final PromotionRepo promos;
+    private final ProductRepo products; private final PromotionRepo promos;
     private final OrderRepo orders; private final UserRepo users; private final MailService mail; private final NotifyService notify; private final JobRunRepo runs;
-    public JobService(AbandonedCartRepo carts, ProductRepo products, PromotionRepo promos, OrderRepo orders, UserRepo users,
+    public JobService(ProductRepo products, PromotionRepo promos, OrderRepo orders, UserRepo users,
                       MailService mail, NotifyService notify, JobRunRepo runs) {
-        this.carts = carts; this.products = products; this.promos = promos; this.orders = orders; this.users = users;
+        this.products = products; this.promos = promos; this.orders = orders; this.users = users;
         this.mail = mail; this.notify = notify; this.runs = runs;
     }
     public static final Map<String, String> JOBS = new LinkedHashMap<>();
     static {
-        JOBS.put("cart-reminder", "Nhắc giỏ hàng bị bỏ quên (> 2 giờ, tối đa 1 lần/24h) — mỗi 15 phút");
         JOBS.put("promo-expire", "Tắt voucher đã hết hạn hoặc hết lượt — mỗi giờ");
         JOBS.put("daily-digest", "Email tổng kết doanh số hôm qua cho admin — 08:00 hằng ngày");
         JOBS.put("review-request", "Mời đánh giá đơn đã giao 3 ngày — 09:00 hằng ngày");
@@ -35,28 +34,14 @@ public class JobService {
     }
     @Transactional public String run(String job, String trigger) {
         return switch (job) {
-            case "cart-reminder" -> track(job, trigger, this::cartReminder);
             case "promo-expire" -> track(job, trigger, this::promoExpire);
             case "daily-digest" -> track(job, trigger, this::dailyDigest);
             case "review-request" -> track(job, trigger, this::reviewRequest);
             default -> throw new IllegalArgumentException("Không có tác vụ " + job);
         };
-    }
-    @Scheduled(fixedDelay = 15 * 60_000, initialDelay = 90_000) public void s1() { run("cart-reminder", "auto"); }
-    @Scheduled(cron = "0 5 * * * *") public void s3() { run("promo-expire", "auto"); }
+    }    @Scheduled(cron = "0 5 * * * *") public void s3() { run("promo-expire", "auto"); }
     @Scheduled(cron = "0 0 8 * * *") public void s4() { run("daily-digest", "auto"); }
     @Scheduled(cron = "0 0 9 * * *") public void s5() { run("review-request", "auto"); }
-
-    String cartReminder() {
-        var now = LocalDateTime.now(); int n = 0;
-        for (AbandonedCart c : carts.findAll()) {
-            if (c.email == null || c.subtotal <= 0 || c.lastSeen.isAfter(now.minusHours(2))) continue;
-            if (c.remindedAt != null && c.remindedAt.isAfter(now.minusHours(24))) continue;
-            mail.send(c.email, "Bạn còn quên vài món trong giỏ ARES Toys 🏁", "CART_REMINDER", "Giỏ hàng trị giá " + MailService.vnd(c.subtotal) + " vẫn đang chờ bạn. Dùng mã COMEBACK5 giảm 5% trong 24h.\nTiếp tục: /cart");
-            c.remindedAt = now; carts.save(c); n++;
-        }
-        return "Đã nhắc " + n + " giỏ";
-    }
     String promoExpire() {
         int n = 0; var today = LocalDate.now();
         for (Promotion p : promos.findByActiveTrue()) {

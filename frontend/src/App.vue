@@ -39,8 +39,8 @@ import api from './api'
 import { watch } from 'vue'
 import { loadCatalog } from './format'
 loadCatalog()
-// Đồng bộ giỏ lên máy chủ (để nhắc giỏ bị bỏ quên) — chỉ khi đăng nhập, debounce 4s
-const cart = useCart(), auth = useAuth(); let syncT
+// Đồng bộ tùy chọn cá nhân sau khi đăng nhập
+const cart = useCart(), auth = useAuth()
 import { usePrefs } from './stores/prefs'
 const prefsStore = usePrefs()
 import { syncLocale } from './i18n'
@@ -50,10 +50,6 @@ loadCurrency()
 const syncCurrency = () => apiAff.get('/account/prefs').then(r => { if (r.data.currency) setCurrency(r.data.currency, { persist: false }) }).catch(() => {})
 import { online } from './pwa'
 watch(() => auth.loggedIn && auth.user?.id, v => { if (v) { prefsStore.syncFromServer(); syncLocale(); syncCurrency() } }, { immediate: true })
-watch(() => cart.items.map(i => i.key + ':' + i.quantity).join(), () => {
-  if (!auth.loggedIn) return
-  clearTimeout(syncT); syncT = setTimeout(() => api.put('/public/cart-sync', { items: cart.items.map(i => ({ productId: i.productId, variantId: i.variantId, name: i.name, image: i.image, quantity: i.quantity, unitPrice: i.unitPrice })), subtotal: cart.subtotal }).catch(() => {}), 4000)
-})
 </script>
 
 <style>
