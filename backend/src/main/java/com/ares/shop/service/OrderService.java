@@ -24,7 +24,6 @@ public class OrderService {
     private final ProductRepo products; private final VariantRepo variants; private final PromotionRepo promos; private final OrderRepo orders;
     private final FlashSaleRepo flash; private final UserRepo users; private final PointRepo points; private final NotifyService notify; private final StockRepo stock;
     @org.springframework.beans.factory.annotation.Autowired private MailService mail;
-    @org.springframework.beans.factory.annotation.Autowired private GiftCardRepo giftCards;
     @org.springframework.beans.factory.annotation.Autowired private ReferralRepo referrals;
     public static final long REFERRAL_DISCOUNT = 50_000; public static final int REFERRAL_REWARD = 100;
 
@@ -37,7 +36,7 @@ public class OrderService {
     public record ItemReq(Long productId, Long variantId, int quantity) {}
     public record CheckoutReq(String buyerName, String phone, String email, String shippingAddress, String city, String note,
                               String promoCode, Integer usePoints, Enums.PaymentMethod paymentMethod, Integer installmentMonths, List<ItemReq> items,
-                              Boolean giftWrap, String giftMessage, String shippingMethod, String giftCardCode, String referralCode,
+                              Boolean giftWrap, String giftMessage, String shippingMethod, String referralCode,
                               Boolean guest, Boolean autoBestPromo, Boolean useCredit, String carrier) {}
 
     /** Phí vận chuyển theo khu vực. */
@@ -182,11 +181,6 @@ public class OrderService {
         if (Boolean.TRUE.equals(r.giftWrap())) { o.giftWrap = true; o.giftFee = GIFT_FEE; o.giftMessage = r.giftMessage() == null ? null : r.giftMessage().trim().substring(0, Math.min(300, r.giftMessage().trim().length())); }
         o.total = afterDiscount + o.shippingFee + (o.giftFee == null ? 0 : o.giftFee);
         long credit = 0;
-        if (!isBlank(r.giftCardCode())) {
-            GiftCard g = giftCards.findByCodeIgnoreCase(r.giftCardCode().trim()).filter(x -> x.active && x.balance > 0 && (x.expiresAt == null || x.expiresAt.isAfter(LocalDateTime.now())))
-                    .orElseThrow(() -> ApiException.bad("Thẻ quà tặng không hợp lệ hoặc đã hết số dư"));
-            long c = Math.min(g.balance, o.total); g.balance -= c; giftCards.save(g); credit += c;
-        }
         if (u != null && Boolean.TRUE.equals(r.useCredit()) && u.storeCredit != null && u.storeCredit > 0) {
             long c = Math.min(u.storeCredit, o.total - credit); u.storeCredit -= c; users.save(u); credit += c;
         }

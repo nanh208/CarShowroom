@@ -72,10 +72,8 @@
         </div>
         <div class="vchips"><button v-for="v in vouchers" :key="v.code" class="vchip" :title="v.description" @click="promoCode = v.code; checkPromo(true)">{{ v.code }}</button></div>
         <div v-if="promoMsg" :class="['small', promo ? 'ok' : 'err']">{{ promoMsg }}</div>
-        <details class="extra" :open="!!f.giftCardCode || !!f.referralCode">
-          <summary>Thẻ quà tặng{{ guest ? '' : ' · mã giới thiệu' }}</summary>
-          <div class="row promo"><input v-model.trim="f.giftCardCode" class="input grow" placeholder="Mã thẻ quà (GC…)" aria-label="Mã thẻ quà" @keyup.enter="checkGift" /><button class="btn btn-sm btn-outline" @click="checkGift">Kiểm tra</button></div>
-          <div v-if="giftMsg" :class="['small', gift ? 'ok' : 'err']">{{ giftMsg }}</div>
+        <details class="extra" :open="!!f.referralCode">
+          <summary>Mã giới thiệu</summary>
           <div v-if="!guest" class="row promo"><input v-model.trim="f.referralCode" class="input grow" placeholder="Mã giới thiệu (đơn đầu tiên −50K)" aria-label="Mã giới thiệu" /></div>
         </details>
         <label v-if="wallet.storeCredit > 0" class="check pts"><input v-model="f.useCredit" type="checkbox" /> Dùng ví tín dụng ({{ vnd(wallet.storeCredit) }})</label>
@@ -118,7 +116,7 @@ const GIFT_FEE = 20000
 const guest = computed(() => !auth.loggedIn)
 const f = reactive({ buyerName: auth.user?.fullName || '', phone: auth.user?.phone || '', email: auth.user?.email || '', shippingAddress: '', city: '', note: '', giftWrap: false, giftMessage: '',
   paymentMethod: !auth.loggedIn ? 'COD' : auth.user?.preferredPayment || localStorage.getItem('lastPay') || 'COD', installmentMonths: 6,
-  shippingMethod: localStorage.getItem('lastShip') || 'STANDARD', carrier: localStorage.getItem('lastCarrier') || 'GHTK', giftCardCode: '', referralCode: localStorage.getItem('refCode') || '', useCredit: false })
+  shippingMethod: localStorage.getItem('lastShip') || 'STANDARD', carrier: localStorage.getItem('lastCarrier') || 'GHTK', referralCode: localStorage.getItem('refCode') || '', useCredit: false })
 watch(() => f.shippingMethod, v => localStorage.setItem('lastShip', v))
 const payOff = k => (guest.value && k !== 'COD') || (k === 'INSTALLMENT' && total.value < instMin.value)
 // Báo giá GHN/GHTK (mô phỏng) theo khối lượng giỏ hàng + tỉnh/thành — tính ở backend
@@ -128,7 +126,7 @@ const curShip = computed(() => shipOpts.value.find(o => o.method === f.shippingM
 const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 const dshort = s => { const d = new Date(s + 'T00:00:00'); return `${DOW[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}` }
 const etaText = o => !o?.etaFrom ? '—' : o.etaFrom === o.etaTo ? dshort(o.etaFrom) : `${dshort(o.etaFrom)} – ${dshort(o.etaTo)}`
-const wallet = ref({ storeCredit: 0 }), gift = ref(null), giftMsg = ref(''), autoApplied = ref(false)
+const wallet = ref({ storeCredit: 0 }), autoApplied = ref(false)
 const refOff = computed(() => !guest.value && f.referralCode ? 50000 : 0)
 watch(() => f.paymentMethod, v => localStorage.setItem('lastPay', v))
 const rememberPay = ref(!!auth.user?.preferredPayment && auth.user.preferredPayment === f.paymentMethod)
@@ -147,7 +145,7 @@ const maxPts = computed(() => Math.min(pts.value.points, Math.floor(after.value 
 const ptsDiscount = computed(() => usePts.value ? maxPts.value * catalog.options.pointValue : 0)
 const shipFee = computed(() => freeShip.value && f.shippingMethod !== 'EXPRESS' ? 0 : curShip.value?.fee || 0)
 const gross = computed(() => after.value - ptsDiscount.value + (f.city ? shipFee.value : 0) + (f.giftWrap ? GIFT_FEE : 0))
-const creditOff = computed(() => { let c = 0, left = gross.value; if (gift.value) { c += Math.min(gift.value.balance, left); left -= c } if (f.useCredit) c += Math.min(wallet.value.storeCredit, left); return c })
+const creditOff = computed(() => f.useCredit ? Math.min(wallet.value.storeCredit, gross.value) : 0)
 const total = computed(() => gross.value - creditOff.value)
 const fmtAddr = a => [a.line, a.ward, a.district, a.city].filter(Boolean).join(', ')
 const useAddr = a => { f.buyerName = a.receiverName; f.phone = a.phone; f.shippingAddress = [a.line, a.ward, a.district].filter(Boolean).join(', '); f.city = toShipCity(a.city) }
@@ -160,11 +158,6 @@ async function autoBest() {
   if (data.code && data.code !== promo.value?.code) { promoCode.value = data.code; await checkPromo(); autoApplied.value = !!promo.value; if (promo.value) promoMsg.value = `Đã tự áp mã tốt nhất ${data.code}: giảm ${vnd(data.discount)}` }
 }
 watch(() => cart.subtotal, () => autoBest().catch(() => {}))
-async function checkGift() {
-  gift.value = null; giftMsg.value = ''; if (!f.giftCardCode) return
-  try { const { data } = await api.get('/public/giftcards/' + encodeURIComponent(f.giftCardCode)); if (!data.balance) throw new Error(); gift.value = data; giftMsg.value = `Thẻ còn ${vnd(data.balance)}` }
-  catch { giftMsg.value = 'Mã thẻ không hợp lệ hoặc đã hết số dư' }
-}
 watch(total, v => { if (f.paymentMethod === 'INSTALLMENT' && v < instMin.value) f.paymentMethod = 'COD' })
 
 async function checkPromo(manual) {
@@ -186,7 +179,7 @@ async function submit() {
   const t0 = performance.now()
   try {
     const body = { ...f, giftMessage: f.giftWrap ? f.giftMessage : null, promoCode: promo.value?.code, usePoints: usePts.value ? maxPts.value : 0,
-      giftCardCode: gift.value ? f.giftCardCode : null, referralCode: f.referralCode || null, items: items() }
+      referralCode: f.referralCode || null, items: items() }
     const { data } = guest.value ? await api.post('/public/checkout', body).then(r => ({ data: { ...r.data, paymentMethod: 'COD', guest: true } })) : await api.post('/orders', body)
     if (f.referralCode) localStorage.removeItem('refCode')
     if (rememberPay.value && auth.user?.preferredPayment !== f.paymentMethod) api.put('/account/payment-preference', { method: f.paymentMethod }).then(() => { auth.user.preferredPayment = f.paymentMethod; localStorage.setItem('user', JSON.stringify(auth.user)) }).catch(() => {})
@@ -211,8 +204,7 @@ onMounted(async () => {
 <style scoped>
 .layout { display: grid; grid-template-columns: 1fr 380px; gap: 20px; align-items: start; }
 @media (max-width: 1023px) { .layout { grid-template-columns: 1fr; } .summary { position: static; } }
-.gift { margin-top: 4px; padding: 10px 12px; border: 1.5px dashed var(--border); } .gift.on { border-color: var(--accent); background: var(--bronze-soft); }
-.gift textarea { margin-top: 8px; } .remember { margin-top: 12px; font-size: .88rem; }
+.remember { margin-top: 12px; font-size: .88rem; }
 .mbar { display: none; }
 @media (max-width: 899px) {
   .addr-list, .pay-grid { grid-template-columns: 1fr; }

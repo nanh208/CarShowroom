@@ -17,15 +17,15 @@ public class AdminPlusController {
     private final OrderRepo orders; private final ProductRepo products; private final UserRepo users; private final PromotionRepo promos;
     private final SettingRepo settings; private final PurchaseOrderRepo pos; private final OrderNoteRepo notes;
     private final EmailLogRepo emails; private final MailService mail; private final OrderService orderService; private final NotifyService notify;
-    private final GiftCardRepo giftCards; private final CategoryRepo categories; private final StockMovementSink sink;
+    private final CategoryRepo categories; private final StockMovementSink sink;
     private final ObjectMapper json = new ObjectMapper();
 
     public AdminPlusController(OrderRepo orders, ProductRepo products, UserRepo users, PromotionRepo promos, SettingRepo settings,
                                PurchaseOrderRepo pos, OrderNoteRepo notes, EmailLogRepo emails, MailService mail, OrderService orderService, NotifyService notify,
-                               GiftCardRepo giftCards, CategoryRepo categories) {
+                               CategoryRepo categories) {
         this.orders = orders; this.products = products; this.users = users; this.promos = promos; this.settings = settings;
         this.pos = pos; this.notes = notes; this.emails = emails; this.mail = mail; this.orderService = orderService; this.notify = notify;
-        this.giftCards = giftCards; this.categories = categories; this.sink = orderService::log;
+        this.categories = categories; this.sink = orderService::log;
     }
     interface StockMovementSink { void log(Product p, ProductVariant v, int delta, String reason, String by); }
 
@@ -163,14 +163,4 @@ public class AdminPlusController {
     // ===== Hộp thư đi (email mô phỏng) =====
     @GetMapping("/emails") public List<EmailLog> outbox() { return emails.findTop200ByOrderByCreatedAtDesc(); }
 
-    // ===== Thẻ quà (phát hành thủ công) =====
-    @GetMapping("/giftcards") public List<GiftCard> giftList() { return giftCards.findAll(); }
-    @PostMapping("/giftcards")
-    public GiftCard issueGift(@RequestBody Map<String, Object> b) {
-        long amt = ((Number) b.getOrDefault("amount", 0)).longValue(); if (amt < 10_000 || amt > 50_000_000) throw ApiException.bad("Mệnh giá 10.000đ – 50.000.000đ");
-        GiftCard g = new GiftCard(); g.code = ShopPlusController.genCode("GC"); g.initial = amt; g.balance = amt; g.message = (String) b.get("message"); g.expiresAt = LocalDateTime.now().plusYears(1);
-        giftCards.save(g);
-        Object to = b.get("email"); if (to != null && !to.toString().isBlank()) mail.send(to.toString(), "Thẻ quà ARES Toys " + MailService.vnd(amt), "GIFT_CARD", "Mã thẻ: " + g.code + "\nGiá trị: " + MailService.vnd(amt));
-        return g;
-    }
 }
