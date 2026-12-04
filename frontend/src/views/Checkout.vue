@@ -84,7 +84,6 @@
           <small class="muted">Bạn có {{ pts.points }} điểm · hạng {{ pts.tier }}</small>
         </div>
         <div class="row between"><span>Tạm tính</span><span>{{ vnd(cart.subtotal) }}</span></div>
-        <div v-if="bundleOff" class="row between ok"><span>Combo ưu đãi</span><span>−{{ vnd(bundleOff) }}</span></div>
         <div v-if="discount" class="row between ok"><span>Voucher ({{ promo.code }})<small v-if="autoApplied" class="auto">tự áp tốt nhất</small></span><span>−{{ vnd(discount) }}</span></div>
         <div v-if="refOff" class="row between ok"><span>Mã giới thiệu <small class="muted">(xác nhận khi đặt)</small></span><span>−{{ vnd(refOff) }}</span></div>
         <div v-if="ptsDiscount" class="row between ok"><span>Điểm thưởng</span><span>−{{ vnd(ptsDiscount) }}</span></div>
@@ -129,7 +128,7 @@ const curShip = computed(() => shipOpts.value.find(o => o.method === f.shippingM
 const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 const dshort = s => { const d = new Date(s + 'T00:00:00'); return `${DOW[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}` }
 const etaText = o => !o?.etaFrom ? '—' : o.etaFrom === o.etaTo ? dshort(o.etaFrom) : `${dshort(o.etaFrom)} – ${dshort(o.etaTo)}`
-const bundleOff = ref(0), wallet = ref({ storeCredit: 0 }), gift = ref(null), giftMsg = ref(''), autoApplied = ref(false)
+const wallet = ref({ storeCredit: 0 }), gift = ref(null), giftMsg = ref(''), autoApplied = ref(false)
 const refOff = computed(() => !guest.value && f.referralCode ? 50000 : 0)
 watch(() => f.paymentMethod, v => localStorage.setItem('lastPay', v))
 const rememberPay = ref(!!auth.user?.preferredPayment && auth.user.preferredPayment === f.paymentMethod)
@@ -143,7 +142,7 @@ const promoCode = ref(''), promo = ref(null), discount = ref(0), freeShip = ref(
 const icons = { COD: '💵', BANK_QR: '▦', MOMO: 'M', VNPAY: 'V', INSTALLMENT: '💳' }
 const payDesc = { COD: 'Trả tiền mặt khi nhận hàng', BANK_QR: 'Quét VietQR bằng app ngân hàng', MOMO: 'Thanh toán qua ví MoMo', VNPAY: 'Thẻ ATM / QR VNPay', INSTALLMENT: '0% lãi, 3–12 tháng' }
 const instMin = computed(() => catalog.options.installmentMin)
-const after = computed(() => Math.max(0, cart.subtotal - discount.value - bundleOff.value - refOff.value))
+const after = computed(() => Math.max(0, cart.subtotal - discount.value - refOff.value))
 const maxPts = computed(() => Math.min(pts.value.points, Math.floor(after.value / 2 / catalog.options.pointValue)))
 const ptsDiscount = computed(() => usePts.value ? maxPts.value * catalog.options.pointValue : 0)
 const shipFee = computed(() => freeShip.value && f.shippingMethod !== 'EXPRESS' ? 0 : curShip.value?.fee || 0)
@@ -155,8 +154,6 @@ const useAddr = a => { f.buyerName = a.receiverName; f.phone = a.phone; f.shippi
 const quote = async () => { try { shipOpts.value = (await api.post('/public/shipping-quote', { city: f.city || null, amount: after.value - ptsDiscount.value, items: cart.items.map(i => ({ productId: i.productId, quantity: i.quantity })) })).data } catch { shipOpts.value = [] } }
 watch([() => f.city, after, ptsDiscount, () => cart.items.length], quote)
 const items = () => cart.items.map(i => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity }))
-const bundleQuote = async () => { bundleOff.value = cart.items.length ? (await api.post('/public/bundle-quote', items())).data.discount : 0 }
-watch(() => cart.items.map(i => i.key + i.quantity).join(), bundleQuote)
 async function autoBest() {
   if (promoCode.value && !autoApplied.value) return
   const { data } = await api.get('/public/best-promo', { params: { subtotal: cart.subtotal } })
@@ -200,7 +197,7 @@ async function submit() {
   } catch (e) { error.value = errMsg(e); launch.value = 'err' } finally { busy.value = false }
 }
 onMounted(async () => {
-  await loadCatalog(); quote(); bundleQuote().catch(() => {}); autoBest().catch(() => {})
+  await loadCatalog(); quote(); autoBest().catch(() => {})
   api.get('/promotions').then(r => { vouchers.value = r.data })
   if (guest.value) return
   api.get('/account/points').then(r => { pts.value = r.data })

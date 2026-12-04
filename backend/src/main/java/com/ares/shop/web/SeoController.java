@@ -32,7 +32,7 @@ public class SeoController {
     public ResponseEntity<String> sitemap() {
         StringBuilder x = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n");
         for (String[] s : new String[][]{{"/", "daily", "1.0"}, {"/products", "daily", "0.9"}, {"/promotions", "daily", "0.7"},
-            {"/bundles", "weekly", "0.6"}, {"/faq", "monthly", "0.4"}, {"/about", "monthly", "0.3"}, {"/support", "monthly", "0.3"}})
+            {"/faq", "monthly", "0.4"}, {"/about", "monthly", "0.3"}, {"/support", "monthly", "0.3"}})
             x.append(url(s[0], null, s[1], s[2], null));
         DateTimeFormatter d = DateTimeFormatter.ISO_LOCAL_DATE;
         for (Product p : products.findAll()) if (p.active) x.append(url("/products/" + p.id, p.createdAt == null ? null : p.createdAt.format(d), "weekly", "0.8", p.images.isEmpty() ? null : abs(p.images.get(0))));

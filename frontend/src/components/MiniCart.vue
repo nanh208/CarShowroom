@@ -19,8 +19,7 @@
             </li>
           </ul>
           <footer v-if="cart.items.length">
-            <div v-if="bundleOff" class="row between ok small"><span>{{ $t('Combo ưu đãi') }}</span><span>−{{ vnd(bundleOff) }}</span></div>
-            <div class="row between sub"><span>{{ $t('Tạm tính') }}</span><b class="price">{{ vnd(cart.subtotal - bundleOff) }}</b></div>
+            <div class="row between sub"><span>{{ $t('Tạm tính') }}</span><b class="price">{{ vnd(cart.subtotal) }}</b></div>
             <div class="acts"><router-link to="/cart" class="btn btn-outline" @click="cartOpen = false">{{ $t('Xem giỏ') }}</router-link><router-link to="/checkout" class="btn" @click="cartOpen = false">{{ $t('Thanh toán') }}</router-link></div>
           </footer>
         </aside>
@@ -31,17 +30,14 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
-import api from '../api'
 import { useCart } from '../stores/cart'
 import { cartOpen } from '../stores/ui'
 import { vnd, catalog } from '../format'
-const cart = useCart(), route = useRoute(), panel = ref(), bundleOff = ref(0)
+const cart = useCart(), route = useRoute(), panel = ref()
 const remain = computed(() => Math.max(0, catalog.options.freeShipFrom - cart.subtotal))
 const pct = computed(() => Math.min(100, cart.subtotal * 100 / (catalog.options.freeShipFrom || 1)))
-watch(cartOpen, async v => { document.documentElement.style.overflow = v ? 'hidden' : ''; if (v) { await nextTick(); panel.value?.focus(); quote() } })
+watch(cartOpen, async v => { document.documentElement.style.overflow = v ? 'hidden' : ''; if (v) { await nextTick(); panel.value?.focus() } })
 watch(() => route.fullPath, () => { cartOpen.value = false })
-watch(() => cart.items.map(i => i.key + i.quantity).join(), () => cartOpen.value && quote())
-async function quote() { bundleOff.value = cart.items.length ? (await api.post('/public/bundle-quote', cart.items.map(i => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity }))).catch(() => ({ data: { discount: 0 } }))).data.discount : 0 }
 </script>
 <style scoped>
 .mc-wrap { position: fixed; inset: 0; z-index: 200; }

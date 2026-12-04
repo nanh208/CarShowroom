@@ -17,15 +17,15 @@ public class AdminPlusController {
     private final OrderRepo orders; private final ProductRepo products; private final UserRepo users; private final PromotionRepo promos;
     private final SettingRepo settings; private final PurchaseOrderRepo pos; private final OrderNoteRepo notes;
     private final EmailLogRepo emails; private final MailService mail; private final OrderService orderService; private final NotifyService notify;
-    private final BundleRepo bundles; private final GiftCardRepo giftCards; private final CategoryRepo categories; private final StockMovementSink sink;
+    private final GiftCardRepo giftCards; private final CategoryRepo categories; private final StockMovementSink sink;
     private final ObjectMapper json = new ObjectMapper();
 
     public AdminPlusController(OrderRepo orders, ProductRepo products, UserRepo users, PromotionRepo promos, SettingRepo settings,
                                PurchaseOrderRepo pos, OrderNoteRepo notes, EmailLogRepo emails, MailService mail, OrderService orderService, NotifyService notify,
-                               BundleRepo bundles, GiftCardRepo giftCards, CategoryRepo categories) {
+                               GiftCardRepo giftCards, CategoryRepo categories) {
         this.orders = orders; this.products = products; this.users = users; this.promos = promos; this.settings = settings;
         this.pos = pos; this.notes = notes; this.emails = emails; this.mail = mail; this.orderService = orderService; this.notify = notify;
-        this.bundles = bundles; this.giftCards = giftCards; this.categories = categories; this.sink = orderService::log;
+        this.giftCards = giftCards; this.categories = categories; this.sink = orderService::log;
     }
     interface StockMovementSink { void log(Product p, ProductVariant v, int delta, String reason, String by); }
 
@@ -162,19 +162,6 @@ public class AdminPlusController {
 
     // ===== Hộp thư đi (email mô phỏng) =====
     @GetMapping("/emails") public List<EmailLog> outbox() { return emails.findTop200ByOrderByCreatedAtDesc(); }
-
-    // ===== Combo / Bundle =====
-    @GetMapping("/bundles") public List<Bundle> bundleList() { return bundles.findAll(); }
-    @PostMapping("/bundles") public Bundle createBundle(@RequestBody Bundle b) { b.id = null; return bundles.save(checkBundle(b)); }
-    @PutMapping("/bundles/{id}") public Bundle updateBundle(@PathVariable Long id, @RequestBody Bundle b) { b.id = id; return bundles.save(checkBundle(b)); }
-    @DeleteMapping("/bundles/{id}") public void delBundle(@PathVariable Long id) { bundles.deleteById(id); }
-    private Bundle checkBundle(Bundle b) {
-        if (b.title == null || b.title.isBlank()) throw ApiException.bad("Nhập tên combo");
-        if (b.productIds == null || b.productIds.isEmpty()) throw ApiException.bad("Chọn ít nhất 1 sản phẩm");
-        if ("FIXED".equals(b.kind) && (b.bundlePrice <= 0 || b.productIds.size() < 2)) throw ApiException.bad("Combo giá gói cần ≥ 2 sản phẩm và giá > 0");
-        if (!"FIXED".equals(b.kind) && (b.buyQty < 1 || b.getQty < 1)) throw ApiException.bad("Mua X tặng Y: X, Y ≥ 1");
-        return b;
-    }
 
     // ===== Thẻ quà (phát hành thủ công) =====
     @GetMapping("/giftcards") public List<GiftCard> giftList() { return giftCards.findAll(); }

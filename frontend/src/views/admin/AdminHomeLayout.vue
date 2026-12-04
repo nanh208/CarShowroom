@@ -23,7 +23,7 @@
 import { ref, onMounted } from 'vue'
 import api, { errMsg } from '../../api'
 import { toast } from '../../stores/prefs'
-const META = { hero: { l: 'Hero / banner chính', d: 'Ảnh lớn đầu trang' }, flash: { l: 'Flash sale', d: 'Chỉ hiện khi có phiên đang chạy' }, bundles: { l: 'Combo ưu đãi', d: 'Mua 2 tặng 1, giá gói' },
+const META = { hero: { l: 'Hero / banner chính', d: 'Ảnh lớn đầu trang' }, flash: { l: 'Flash sale', d: 'Chỉ hiện khi có phiên đang chạy' },
   featured: { l: 'Sản phẩm nổi bật', d: 'Bán chạy, RC, Model, Kit, phụ kiện' }, recent: { l: 'Đã xem gần đây', d: 'Theo trình duyệt của khách' }, reviews: { l: 'Đánh giá khách hàng', d: '3 đánh giá mới nhất' } }
 const list = ref([]), dirty = ref(false), busy = ref(false)
 const mv = (i, d) => { const l = list.value; [l[i], l[i + d]] = [l[i + d], l[i]]; dirty.value = true }
