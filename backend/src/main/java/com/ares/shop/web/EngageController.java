@@ -17,13 +17,13 @@ import java.util.stream.*;
 public class EngageController {
     private final UserRepo users; private final PointRepo points; private final OrderRepo orders; private final ReviewRepo reviews; private final PromotionRepo promos;
     private final ProductRepo products; private final WarehouseStockRepo wh;
-    private final NotifyService notify; private final MailService mail; private final TicketRepo tickets; private final ReturnRepo returns; private final QuestionRepo questions;
+    private final NotifyService notify; private final MailService mail;
     private final SecureRandom rnd = new SecureRandom();
 
     public EngageController(UserRepo users, PointRepo points, OrderRepo orders, ReviewRepo reviews, PromotionRepo promos, ProductRepo products,
-                            WarehouseStockRepo wh, NotifyService notify, MailService mail, TicketRepo tickets, ReturnRepo returns, QuestionRepo questions) {
+                            WarehouseStockRepo wh, NotifyService notify, MailService mail) {
         this.users = users; this.points = points; this.orders = orders; this.reviews = reviews; this.promos = promos; this.products = products;
-        this.wh = wh; this.notify = notify; this.mail = mail; this.tickets = tickets; this.returns = returns; this.questions = questions;
+        this.wh = wh; this.notify = notify; this.mail = mail;
     }
 
     // ===== Phần thưởng =====
@@ -151,22 +151,4 @@ public class EngageController {
         targets.forEach(u -> notify.send(u, "SYSTEM", b.title().trim(), b.body().trim(), b.link() == null || b.link().isBlank() ? null : b.link().trim()));
         return Map.of("sent", targets.size());
     }
-
-    // ===== Dòng thời gian khách hàng =====
-    @GetMapping("/api/admin/customers/{id}/timeline")
-    public List<Map<String, Object>> timeline(@PathVariable Long id) {
-        User u = users.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy khách"));
-        List<Map<String, Object>> ev = new ArrayList<>();
-        ev.add(e("ACCOUNT", u.createdAt, "Tạo tài khoản", u.provider, null));
-        for (var o : orders.findByUserIdOrderByCreatedAtDesc(id)) ev.add(e("ORDER", o.createdAt, "Đặt đơn " + o.code, MailService.vnd(o.total) + " · " + o.status, "/admin/orders?q=" + o.code));
-        for (var r : reviews.findAllByOrderByCreatedAtDesc()) if (r.user != null && r.user.id.equals(id)) ev.add(e("REVIEW", r.createdAt, "Đánh giá " + r.rating + "★ " + r.productName, r.comment, "/admin/reviews"));
-        for (var t : tickets.findByUserIdOrderByUpdatedAtDesc(id)) ev.add(e("TICKET", t.createdAt, "Phiếu hỗ trợ " + t.code, t.subject + " · " + t.status, "/admin/tickets"));
-        for (var r : returns.findByUserIdOrderByCreatedAtDesc(id)) ev.add(e("RETURN", r.createdAt, "Yêu cầu " + (r.kind == null ? "đổi trả" : r.kind) + " " + r.orderCode, r.reason + " · " + r.status, "/admin/returns"));
-        for (var q : questions.findAllByOrderByCreatedAtDesc()) if (q.user != null && q.user.id.equals(id)) ev.add(e("QUESTION", q.createdAt, "Hỏi về " + q.productName, q.question, "/admin/questions"));
-        for (var p : points.findByUserIdOrderByCreatedAtDesc(id)) ev.add(e("POINTS", p.createdAt, (p.delta > 0 ? "+" : "") + p.delta + " điểm", p.reason, null));
-        ev.sort((a, b) -> ((LocalDateTime) b.get("at")).compareTo((LocalDateTime) a.get("at")));
-        return ev.size() > 200 ? ev.subList(0, 200) : ev;
-    }
-    private static Map<String, Object> e(String kind, LocalDateTime at, String title, String detail, String link) {
-        Map<String, Object> m = new LinkedHashMap<>(); m.put("kind", kind); m.put("at", at == null ? LocalDateTime.MIN : at); m.put("title", title); m.put("detail", detail); m.put("link", link); return m; }
 }
