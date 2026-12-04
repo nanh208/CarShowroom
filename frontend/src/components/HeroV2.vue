@@ -56,14 +56,6 @@
       </div>
     </section>
 
-    <section v-if="collections.length" class="v2wrap cols">
-      <div class="row between ch"><div><span class="kick">{{ $t('Tuyển chọn theo chủ đề') }}</span><h2><span>{{ $t('Bộ sưu tập') }}</span></h2></div><router-link to="/collections" class="btn btn-outline">{{ $t('Tất cả') }} <b aria-hidden="true">›</b></router-link></div>
-      <div class="crow" v-stagger>
-        <router-link v-for="c in collections" :key="c.id" :to="`/collections/${c.slug}`" class="col" :style="{ '--ac': c.accent || 'var(--v2-orange)' }">
-          <img :src="c.cover" alt="" loading="lazy" decoding="async" /><div><small>{{ c.subtitle }}</small><b>{{ c.title }}</b><em>{{ c.count }} mẫu →</em></div></router-link>
-      </div>
-    </section>
-
     <section v-if="upcoming.length" class="v2wrap upc" v-reveal>
       <div class="up-in">
         <div class="up-copy"><span class="kick">{{ $t('Sắp ra mắt · đặt trước') }}</span><h2><span>{{ upcoming[0].name }}</span></h2>
@@ -82,13 +74,12 @@ import api from '../api'
 import CountUp from './CountUp.vue'
 const props = defineProps({ products: { type: Array, default: () => [] } })
 const year = new Date().getFullYear()
-const collections = ref([]), upcoming = ref([]), total = ref(0)
+const upcoming = ref([]), total = ref(0)
 const statProducts = computed(() => Math.max(total.value, props.products.length))
 const statBrands = computed(() => new Set(props.products.map(p => p.brand?.id).filter(Boolean)).size || 12)
 const statRating = computed(() => { const r = props.products.filter(p => p.reviewCount); return r.length ? (r.reduce((a, p) => a + p.rating, 0) / r.length).toFixed(1) : '4.8' })
 const daysTo = computed(() => { const x = upcoming.value[0]?.releaseDate; return x ? Math.max(0, Math.ceil((new Date(x) - Date.now()) / 864e5)) : '—' })
 onMounted(() => {
-  api.get('/public/collections').then(r => { collections.value = r.data.slice(0, 4) }).catch(() => {})
   api.get('/public/upcoming').then(r => { upcoming.value = r.data }).catch(() => {})
   api.get('/products', { params: { size: 1 } }).then(r => { total.value = r.data.totalElements }).catch(() => {})
 })
