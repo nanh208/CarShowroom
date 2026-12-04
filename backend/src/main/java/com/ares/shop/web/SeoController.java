@@ -60,7 +60,7 @@ public class SeoController {
                 String img = pr.images.isEmpty() ? null : abs(pr.images.get(0)), desc = trim(pr.description, 160);
                 Map<String, Object> prod = new LinkedHashMap<>(); prod.put("@context", "https://schema.org"); prod.put("@type", "Product"); prod.put("name", pr.name); prod.put("sku", pr.sku);
                 prod.put("image", pr.images.stream().map(this::abs).toList()); prod.put("description", desc); if (pr.brand != null) prod.put("brand", Map.of("@type", "Brand", "name", pr.brand.name));
-                prod.put("offers", Map.of("@type", "Offer", "url", base + p, "priceCurrency", "VND", "price", pr.price, "availability", "https://schema.org/" + (pr.stock > 0 ? "InStock" : Boolean.TRUE.equals(pr.preorder) ? "PreOrder" : "OutOfStock"), "itemCondition", "https://schema.org/NewCondition"));
+                prod.put("offers", Map.of("@type", "Offer", "url", base + p, "priceCurrency", "VND", "price", pr.price, "availability", "https://schema.org/" + (pr.stock > 0 ? "InStock" : "OutOfStock"), "itemCondition", "https://schema.org/NewCondition"));
                 if (pr.reviewCount > 0) prod.put("aggregateRating", Map.of("@type", "AggregateRating", "ratingValue", pr.rating, "reviewCount", pr.reviewCount));
                 ld.add(prod); ld.add(crumbs(List.of(new String[]{"Trang chủ", "/"}, new String[]{"Sản phẩm", "/products"}, new String[]{pr.name, p})));
                 return new Meta(pr.name + " | " + SITE, desc, img, "product", base + p, ld);

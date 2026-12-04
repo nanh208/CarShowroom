@@ -75,7 +75,7 @@ public class RecoController {
             if (reason == null && sw > 0) reason = "Hợp bộ sưu tập tỉ lệ " + p.scale;
             if (viewed.contains(p.id)) { s += 2; if (reason == null) reason = "Bạn đã xem gần đây"; }
             s += Math.log1p(p.sold) * .3 + p.rating * .2;
-            if (p.stock <= 0 && !Boolean.TRUE.equals(p.preorder)) s *= .4;
+            if (p.stock <= 0) s *= .4;
             if (reason == null) continue;
             score.put(p.id, s); why.put(p.id, reason);
         }
