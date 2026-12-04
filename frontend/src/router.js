@@ -54,7 +54,6 @@ const routes = [
       { path: 'home-layout', component: () => import('./views/admin/AdminHomeLayout.vue') },
       { path: 'analytics', component: () => import('./views/admin/AdminAnalytics.vue') },
       { path: 'emails', component: () => import('./views/admin/AdminEmails.vue') },
-      { path: 'warehouses', component: () => import('./views/admin/AdminWarehouses.vue') },
       { path: 'broadcast', component: () => import('./views/admin/AdminBroadcast.vue') },
       { path: 'translations', component: () => import('./views/admin/AdminTranslations.vue') },
       { path: 'payments', component: () => import('./views/admin/AdminPayments.vue') },

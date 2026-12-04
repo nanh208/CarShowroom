@@ -21,7 +21,7 @@ public class StaffPermissionInterceptor implements HandlerInterceptor {
     static final Map<String, String> SECTION = new HashMap<>();
     static {
         String[][] m = {{"products", "products"}, {"orders", "orders"}, {"customers", "customers"}, {"inventory", "inventory"},
-            {"warehouses", "inventory"}, {"returns", "returns"}, {"promotions", "promotions"}, {"flash-sales", "flash-sales"}, {"banners", "banners"},
+            {"returns", "returns"}, {"promotions", "promotions"}, {"flash-sales", "flash-sales"}, {"banners", "banners"},
             {"categories", "catalog"}, {"brands", "catalog"}, {"reviews", "reviews"}, {"tickets", "tickets"},
             {"purchase-orders", "purchasing"}, {"restock-suggestions", "purchasing"}, {"bundles", "bundles"}, {"giftcards", "bundles"}, {"home-layout", "home-layout"}, {"emails", "emails"}, {"analytics", "analytics"},
             {"notifications", "broadcast"}, {"fulfillment", "orders"}, {"payments", "orders"}, {"import", "products"}, {"export", "products"}, {"i18n", "home-layout"}, {"currency", "home-layout"}, {"fraud", "orders"}, {"labels", "orders"}};

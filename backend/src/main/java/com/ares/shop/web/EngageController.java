@@ -10,20 +10,19 @@ import org.springframework.web.bind.annotation.*;
 import java.security.SecureRandom;
 import java.time.*;
 import java.util.*;
-import java.util.stream.*;
 
-/** v12: phần thưởng (điểm danh, vòng quay, sinh nhật, huy hiệu), kho theo chi nhánh, thông báo hàng loạt, dòng thời gian khách. */
+/** v12: phần thưởng (điểm danh, vòng quay, sinh nhật, huy hiệu), thông báo hàng loạt, dòng thời gian khách. */
 @RestController
 public class EngageController {
     private final UserRepo users; private final PointRepo points; private final OrderRepo orders; private final ReviewRepo reviews; private final PromotionRepo promos;
-    private final ProductRepo products; private final WarehouseStockRepo wh;
+    private final ProductRepo products;
     private final NotifyService notify; private final MailService mail;
     private final SecureRandom rnd = new SecureRandom();
 
     public EngageController(UserRepo users, PointRepo points, OrderRepo orders, ReviewRepo reviews, PromotionRepo promos, ProductRepo products,
-                            WarehouseStockRepo wh, NotifyService notify, MailService mail) {
+                            NotifyService notify, MailService mail) {
         this.users = users; this.points = points; this.orders = orders; this.reviews = reviews; this.promos = promos; this.products = products;
-        this.wh = wh; this.notify = notify; this.mail = mail;
+        this.notify = notify; this.mail = mail;
     }
 
     // ===== Phần thưởng =====
@@ -109,34 +108,6 @@ public class EngageController {
         String code = personalPromo(u, Enums.VoucherKind.PERCENT, 15, "HPBD", 30, "Quà sinh nhật");
         notify.send(u, "SYSTEM", "Chúc mừng sinh nhật! 🎂", "Bạn nhận " + pts + " điểm và mã " + code + " giảm 15% (30 ngày).", "/account?tab=rewards");
         return Map.of("points", pts, "code", code);
-    }
-
-    // ===== Kho theo chi nhánh =====
-    public static final List<String> WAREHOUSES = List.of("HCM", "HN", "DN");
-    /** Đảm bảo phân bổ khớp tổng tồn: kho phụ giữ nguyên (giới hạn bởi tổng), HCM nhận phần còn lại. */
-    private Map<String, Integer> alloc(Product p) {
-        var rows = wh.findByProductId(p.id); Map<String, WarehouseStock> by = rows.stream().collect(Collectors.toMap(r -> r.warehouse, r -> r, (a, b) -> a));
-        if (rows.isEmpty()) { int hn = p.stock * 3 / 10, dn = p.stock / 10; save(p.id, "HN", hn); save(p.id, "DN", dn); save(p.id, "HCM", p.stock - hn - dn); return alloc(p); }
-        int hn = Math.min(qty(by, "HN"), p.stock), dn = Math.min(qty(by, "DN"), p.stock - hn), hcm = p.stock - hn - dn;
-        if (hn != qty(by, "HN")) save(p.id, "HN", hn); if (dn != qty(by, "DN")) save(p.id, "DN", dn); if (hcm != qty(by, "HCM")) save(p.id, "HCM", hcm);
-        Map<String, Integer> m = new LinkedHashMap<>(); m.put("HCM", hcm); m.put("HN", hn); m.put("DN", dn); return m;
-    }
-    private static int qty(Map<String, WarehouseStock> by, String w) { var r = by.get(w); return r == null ? 0 : r.qty; }
-    private void save(Long pid, String w, int q) { var r = wh.findByProductId(pid).stream().filter(x -> x.warehouse.equals(w)).findFirst().orElseGet(() -> { var n = new WarehouseStock(); n.productId = pid; n.warehouse = w; return n; }); r.qty = q; wh.save(r); }
-    @GetMapping("/api/admin/warehouses") @Transactional
-    public Map<String, Object> warehouses() {
-        List<Map<String, Object>> rows = new ArrayList<>(); Map<String, Integer> totals = new LinkedHashMap<>(); WAREHOUSES.forEach(w -> totals.put(w, 0));
-        for (Product p : products.findAll()) { if (!p.active) continue; var a = alloc(p); a.forEach((k, v) -> totals.merge(k, v, Integer::sum));
-            Map<String, Object> m = new LinkedHashMap<>(); m.put("productId", p.id); m.put("name", p.name); m.put("sku", p.sku); m.put("image", p.images.isEmpty() ? "" : p.images.get(0)); m.put("total", p.stock); m.put("by", a); rows.add(m); }
-        return Map.of("warehouses", List.of(Map.of("code", "HCM", "name", "Kho Tân Bình, TP.HCM"), Map.of("code", "HN", "name", "Kho Cầu Giấy, Hà Nội"), Map.of("code", "DN", "name", "Kho Hải Châu, Đà Nẵng")), "totals", totals, "rows", rows);
-    }
-    public record Transfer(Long productId, String from, String to, int qty) {}
-    @PostMapping("/api/admin/warehouses/transfer") @Transactional
-    public Map<String, Integer> transfer(@RequestBody Transfer t) {
-        if (!WAREHOUSES.contains(t.from()) || !WAREHOUSES.contains(t.to()) || t.from().equals(t.to())) throw ApiException.bad("Kho không hợp lệ");
-        Product p = products.findById(t.productId()).orElseThrow(() -> ApiException.notFound("Không tìm thấy sản phẩm")); var a = alloc(p);
-        if (t.qty() <= 0 || t.qty() > a.get(t.from())) throw ApiException.bad("Kho " + t.from() + " chỉ còn " + a.get(t.from()));
-        save(p.id, t.from(), a.get(t.from()) - t.qty()); save(p.id, t.to(), a.get(t.to()) + t.qty()); return alloc(p);
     }
 
     // ===== Thông báo hàng loạt =====
