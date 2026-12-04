@@ -226,18 +226,17 @@ public class OpsController {
         return m;
     }
 
-    // ===== Cảnh báo giảm giá / có hàng lại (khách) =====
+    // ===== Cảnh báo có hàng lại (khách) =====
     @GetMapping("/api/alerts")
-    public List<WatchAlert> myAlerts() { return alerts.findByUserId(Current.user().id).stream().filter(x -> !Boolean.TRUE.equals(x.fired)).toList(); }
-    public record AlertReq(Long productId, String kind) {}
+    public List<WatchAlert> myAlerts() { return alerts.findByUserId(Current.user().id).stream().filter(x -> "STOCK".equals(x.kind) && !Boolean.TRUE.equals(x.fired)).toList(); }
+    public record AlertReq(Long productId) {}
     @PostMapping("/api/alerts")
     public WatchAlert addAlert(@RequestBody AlertReq r) {
         User u = Current.user();
-        if (!"PRICE".equals(r.kind()) && !"STOCK".equals(r.kind())) throw ApiException.bad("Loại cảnh báo không hợp lệ");
         Product p = products.findById(r.productId()).orElseThrow(() -> ApiException.notFound("Không tìm thấy sản phẩm"));
-        var dup = alerts.findByUserId(u.id).stream().filter(x -> x.productId.equals(p.id) && x.kind.equals(r.kind()) && !Boolean.TRUE.equals(x.fired)).findFirst();
+        var dup = alerts.findByUserId(u.id).stream().filter(x -> x.productId.equals(p.id) && "STOCK".equals(x.kind) && !Boolean.TRUE.equals(x.fired)).findFirst();
         if (dup.isPresent()) return dup.get();
-        WatchAlert w = new WatchAlert(); w.user = u; w.productId = p.id; w.kind = r.kind(); w.basePrice = p.price; w.fired = false;
+        WatchAlert w = new WatchAlert(); w.user = u; w.productId = p.id; w.kind = "STOCK"; w.fired = false;
         return alerts.save(w);
     }
     @DeleteMapping("/api/alerts/{id}")
