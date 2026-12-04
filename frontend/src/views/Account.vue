@@ -117,7 +117,6 @@
       </div>
     </div>
 
-    <AccountSubscriptions v-if="tab === 'subscriptions'" />
     <AccountAffiliate v-if="tab === 'affiliate'" />
     <div v-if="tab === 'settings'" class="grid grid-2">
       <div class="card">
@@ -175,7 +174,6 @@ import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { errMsg } from '../api'
 import Gauge from '../components/Gauge.vue'
-import AccountSubscriptions from '../components/AccountSubscriptions.vue'
 import AccountAffiliate from '../components/AccountAffiliate.vue'
 import AddressPicker from '../components/AddressPicker.vue'
 import { toast } from '../stores/prefs'
@@ -184,7 +182,7 @@ import { useAuth } from '../stores/auth'
 import { ago, catalog, loadCatalog, vnd, dt, d, ORDER_STATUS, PAY_METHOD, PAY_STATUS, RETURN_STATUS, TICKET_STATUS } from '../format'
 
 const auth = useAuth(), route = useRoute(), router = useRouter()
-const tabs = { profile: 'Hồ sơ', addresses: 'Sổ địa chỉ', orders: 'Đơn hàng', points: 'Điểm thưởng', wallet: 'Ví & quà tặng', returns: 'Đổi trả', tickets: 'Hỗ trợ', subscriptions: 'Mua định kỳ', affiliate: 'Tiếp thị liên kết', settings: 'Cài đặt' }
+const tabs = { profile: 'Hồ sơ', addresses: 'Sổ địa chỉ', orders: 'Đơn hàng', points: 'Điểm thưởng', wallet: 'Ví & quà tặng', returns: 'Đổi trả', tickets: 'Hỗ trợ', affiliate: 'Tiếp thị liên kết', settings: 'Cài đặt' }
 const nextTier = computed(() => TIERS.find(t => t.at > (pts.value.points || 0)) || { at: 2000 })
 const tab = ref(tabs[route.query.tab] ? route.query.tab : 'profile')
 const profile = reactive({ fullName: auth.user.fullName, phone: auth.user.phone, avatarUrl: auth.user.avatarUrl })
