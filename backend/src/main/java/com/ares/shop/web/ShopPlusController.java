@@ -15,15 +15,15 @@ import java.util.*;
 @RestController
 public class ShopPlusController {
     private final OrderRepo orders; private final ProductRepo products; private final UserRepo users; private final OrderService orderService;
-    private final GiftCardRepo giftCards; private final ReferralRepo referrals; private final SavedCartRepo saved;
+    private final ReferralRepo referrals; private final SavedCartRepo saved;
     private final ReviewRepo reviews; private final ReviewVoteRepo votes; private final StockNotifyRepo notifyMe;
     private final MailService mail; private final SettingRepo settings; private final PromotionRepo promos; private final EmailLogRepo emails;
     private final ObjectMapper json = new ObjectMapper();
 
-    public ShopPlusController(OrderRepo orders, ProductRepo products, UserRepo users, OrderService orderService, GiftCardRepo giftCards, ReferralRepo referrals,
+    public ShopPlusController(OrderRepo orders, ProductRepo products, UserRepo users, OrderService orderService, ReferralRepo referrals,
                               SavedCartRepo saved, ReviewRepo reviews, ReviewVoteRepo votes,
                               StockNotifyRepo notifyMe, MailService mail, SettingRepo settings, PromotionRepo promos, EmailLogRepo emails) {
-        this.orders = orders; this.products = products; this.users = users; this.orderService = orderService; this.giftCards = giftCards;
+        this.orders = orders; this.products = products; this.users = users; this.orderService = orderService;
         this.referrals = referrals; this.saved = saved; this.reviews = reviews; this.votes = votes;
         this.notifyMe = notifyMe; this.mail = mail; this.settings = settings; this.promos = promos; this.emails = emails;
     }
@@ -35,7 +35,7 @@ public class ShopPlusController {
         if (r.paymentMethod() != Enums.PaymentMethod.COD) throw ApiException.bad("Khách vãng lai thanh toán khi nhận hàng (COD). Đăng nhập để dùng ví/thẻ.");
         if (r.email() == null || !r.email().contains("@")) throw ApiException.bad("Vui lòng nhập email hợp lệ để nhận hoá đơn");
         CustomerOrder o = orderService.place(null, new OrderService.CheckoutReq(r.buyerName(), r.phone(), r.email(), r.shippingAddress(), r.city(), r.note(),
-                r.promoCode(), 0, r.paymentMethod(), null, r.items(), r.giftWrap(), r.giftMessage(), r.shippingMethod(), r.giftCardCode(), null, true, r.autoBestPromo(), false, r.carrier()));
+                r.promoCode(), 0, r.paymentMethod(), null, r.items(), r.giftWrap(), r.giftMessage(), r.shippingMethod(), null, true, r.autoBestPromo(), false, r.carrier()));
         return Map.of("code", o.code, "total", o.total, "etaFrom", o.etaFrom, "etaTo", o.etaTo, "email", o.email);
     }
 
@@ -135,36 +135,6 @@ public class ShopPlusController {
         return HOME_SECTIONS.stream().map(k -> Map.<String, Object>of("key", k, "visible", true)).toList();
     }
 
-    // ===== Thẻ quà tặng & tín dụng cửa hàng =====
-    public record BuyGift(long amount, String recipientEmail, String message) {}
-    @PostMapping("/api/giftcards/buy") @Transactional
-    public Map<String, Object> buyGift(@RequestBody BuyGift r) {
-        User me = Current.user();
-        if (!List.of(100_000L, 200_000L, 500_000L, 1_000_000L, 2_000_000L).contains(r.amount())) throw ApiException.bad("Mệnh giá: 100K, 200K, 500K, 1 triệu hoặc 2 triệu");
-        GiftCard g = new GiftCard(); g.code = genCode("GC"); g.initial = r.amount(); g.balance = r.amount(); g.buyerUserId = me.id;
-        g.message = r.message() == null ? null : r.message().substring(0, Math.min(200, r.message().length())); g.expiresAt = LocalDateTime.now().plusYears(1);
-        giftCards.save(g);
-        String to = r.recipientEmail() == null || r.recipientEmail().isBlank() ? me.email : r.recipientEmail().trim();
-        mail.send(to, "Bạn nhận được thẻ quà ARES Toys " + MailService.vnd(g.initial), "GIFT_CARD",
-                me.fullName + " gửi tặng bạn thẻ quà trị giá " + MailService.vnd(g.initial) + ".\n" + (g.message == null ? "" : "Lời nhắn: “" + g.message + "”\n") +
-                "\nMã thẻ: " + g.code + "\nNhập mã khi thanh toán hoặc nạp vào ví tại Tài khoản › Ví & quà tặng. Hạn dùng 12 tháng.");
-        return Map.of("code", g.code, "amount", g.initial, "sentTo", to);
-    }
-    @GetMapping("/api/public/giftcards/{code}")
-    public Map<String, Object> giftBalance(@PathVariable String code) {
-        GiftCard g = giftCards.findByCodeIgnoreCase(code.trim()).filter(x -> x.active).orElseThrow(() -> ApiException.notFound("Mã thẻ không tồn tại"));
-        return Map.of("code", g.code, "balance", g.balance, "expiresAt", String.valueOf(g.expiresAt));
-    }
-    @PostMapping("/api/account/giftcards/redeem") @Transactional
-    public Map<String, Object> redeem(@RequestBody Map<String, String> b) {
-        User u = users.findById(Current.user().id).orElseThrow();
-        GiftCard g = giftCards.findByCodeIgnoreCase(Optional.ofNullable(b.get("code")).orElse("").trim())
-                .filter(x -> x.active && x.balance > 0 && (x.expiresAt == null || x.expiresAt.isAfter(LocalDateTime.now())))
-                .orElseThrow(() -> ApiException.bad("Mã thẻ không hợp lệ, đã dùng hết hoặc hết hạn"));
-        long add = g.balance; g.balance = 0; g.redeemedByUserId = u.id; giftCards.save(g);
-        u.storeCredit = Optional.ofNullable(u.storeCredit).orElse(0L) + add; users.save(u);
-        return Map.of("added", add, "storeCredit", u.storeCredit);
-    }
     @GetMapping("/api/account/wallet")
     public Map<String, Object> wallet() {
         User u = users.findById(Current.user().id).orElseThrow();
@@ -174,7 +144,6 @@ public class ShopPlusController {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("storeCredit", Optional.ofNullable(u.storeCredit).orElse(0L)); m.put("points", u.points); m.put("pointValue", OrderService.POINT_VALUE);
         m.put("referral", Map.of("code", ref.code, "uses", ref.uses, "reward", OrderService.REFERRAL_REWARD, "discount", OrderService.REFERRAL_DISCOUNT));
-        m.put("giftCards", giftCards.findByBuyerUserIdOrRedeemedByUserId(u.id, u.id));
         m.put("inbox", emails.findTop50ByToAddrIgnoreCaseOrderByCreatedAtDesc(u.email));
         return m;
     }

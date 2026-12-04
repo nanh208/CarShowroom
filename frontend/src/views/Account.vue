@@ -95,20 +95,13 @@
     <div v-if="tab === 'wallet'" class="grid grid-2 wallet">
       <div class="card wcard">
         <small>Ví tín dụng ARES</small><b class="bal">{{ vnd(w.storeCredit || 0) }}</b>
-        <p class="small muted">Dùng trừ thẳng vào đơn ở bước thanh toán. Nguồn: thẻ quà, hoàn tiền vào ví.</p>
-        <form class="row" @submit.prevent="redeem"><input v-model.trim="gcCode" class="input grow" placeholder="Nhập mã thẻ quà GC…" aria-label="Mã thẻ quà" /><button class="btn btn-sm">Nạp vào ví</button></form>
-        <router-link to="/gift-cards" class="small">🎁 Mua thẻ quà tặng bạn bè →</router-link>
+        <p class="small muted">Dùng trừ thẳng vào đơn ở bước thanh toán. Nguồn: hoàn tiền vào ví.</p>
       </div>
       <div class="card">
         <h3>Giới thiệu bạn bè</h3>
         <p class="small muted">Bạn bè giảm <b>{{ vnd(w.referral?.discount) }}</b> cho đơn đầu tiên; bạn nhận <b>{{ w.referral?.reward }} điểm</b> mỗi lượt.</p>
         <div class="refcode"><code>{{ w.referral?.code }}</code><button class="btn btn-sm" @click="copyRef">Sao chép liên kết</button></div>
         <p class="small muted">Đã có {{ w.referral?.uses || 0 }} người dùng mã của bạn.</p>
-      </div>
-      <div class="card">
-        <h3>Thẻ quà của tôi</h3>
-        <p v-if="!w.giftCards?.length" class="muted small">Chưa có thẻ quà.</p>
-        <div v-for="g in w.giftCards" :key="g.id" class="row between gc"><code>{{ g.code }}</code><span class="small">{{ vnd(g.balance) }} / {{ vnd(g.initial) }}</span><span class="small muted">HSD {{ d(g.expiresAt) }}</span></div>
       </div>
       <div class="card">
         <h3>Hộp thư (email mô phỏng)</h3>
@@ -192,8 +185,7 @@ const savePay = async () => { try { await api.put('/account/payment-preference',
 const delAlert = async a => { await api.delete(`/alerts/${a.id}`); myAlerts.value = myAlerts.value.filter(x => x !== a) }
 const loadAlerts = async () => { const list = (await api.get('/alerts')).data; await Promise.all(list.map(async a => { try { a.name = (await api.get(`/products/${a.productId}`)).data.product.name } catch {} })); myAlerts.value = list }
 const setTab = k => router.replace({ query: { tab: k } })
-const w = ref({}), gcCode = ref(''), tf = ref(null), tfQr = ref(''), otp = ref('')
-async function redeem() { try { const { data } = await api.post('/account/giftcards/redeem', { code: gcCode.value }); gcCode.value = ''; toast(`Đã nạp ${vnd(data.added)} vào ví`); load() } catch (e) { toast(errMsg(e), 'error') } }
+const w = ref({}), tf = ref(null), tfQr = ref(''), otp = ref('')
 const copyRef = () => { const u = `${location.origin}/register?ref=${w.value.referral.code}`; navigator.clipboard?.writeText(u); toast('Đã sao chép liên kết giới thiệu') }
 async function setup2fa() {
   msg.tf = ''; tf.value = (await api.post('/account/2fa/setup')).data
