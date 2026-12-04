@@ -24,7 +24,7 @@ import { ref, onMounted } from 'vue'
 import api, { errMsg } from '../../api'
 import { toast } from '../../stores/prefs'
 const META = { hero: { l: 'Hero / banner chính', d: 'Ảnh lớn đầu trang' }, flash: { l: 'Flash sale', d: 'Chỉ hiện khi có phiên đang chạy' }, bundles: { l: 'Combo ưu đãi', d: 'Mua 2 tặng 1, giá gói' },
-  featured: { l: 'Sản phẩm nổi bật', d: 'Bán chạy, RC, Model, Kit, phụ kiện' }, auctions: { l: 'Đấu giá hàng hiếm', d: 'Phiên đang/sắp diễn ra' }, recent: { l: 'Đã xem gần đây', d: 'Theo trình duyệt của khách' }, reviews: { l: 'Đánh giá khách hàng', d: '3 đánh giá mới nhất' } }
+  featured: { l: 'Sản phẩm nổi bật', d: 'Bán chạy, RC, Model, Kit, phụ kiện' }, recent: { l: 'Đã xem gần đây', d: 'Theo trình duyệt của khách' }, reviews: { l: 'Đánh giá khách hàng', d: '3 đánh giá mới nhất' } }
 const list = ref([]), dirty = ref(false), busy = ref(false)
 const mv = (i, d) => { const l = list.value; [l[i], l[i + d]] = [l[i + d], l[i]]; dirty.value = true }
 async function save() { busy.value = true; try { list.value = (await api.put('/admin/home-layout', list.value)).data; dirty.value = false; toast('Đã lưu bố cục trang chủ') } catch (e) { toast(errMsg(e), 'error') } finally { busy.value = false } }

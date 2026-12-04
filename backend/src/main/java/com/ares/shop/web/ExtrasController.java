@@ -37,7 +37,14 @@ public class ExtrasController {
         return reviews.findAllByOrderByCreatedAtDesc().stream().filter(r -> r.approved && r.rating >= 4)
                 .collect(Collectors.toMap(r -> r.productId, r -> r, (a, b) -> a, LinkedHashMap::new)).values().stream()
                 .limit(Math.min(limit, 12)).map(r -> Map.<String, Object>of("id", r.id, "productId", r.productId, "productName", r.productName,
-                        "author", com.ares.shop.service.AuctionService.mask(r.authorName), "rating", r.rating, "comment", r.comment, "createdAt", r.createdAt)).toList();
+                        "author", maskAuthor(r.authorName), "rating", r.rating, "comment", r.comment, "createdAt", r.createdAt)).toList();
+    }
+
+    private static String maskAuthor(String name) {
+        if (name == null || name.isBlank()) return "Ẩn danh";
+        String[] parts = name.trim().split("\\s+");
+        String last = parts[parts.length - 1];
+        return (parts.length > 1 ? parts[0].charAt(0) + ". " : "") + last.charAt(0) + "***";
     }
 
     @GetMapping("/products/ratings")

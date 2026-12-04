@@ -286,20 +286,6 @@ public class OrderService {
         m.reason = reason; m.byUser = by; stock.save(m);
     }
 
-    /** Đơn cho người thắng phiên đấu giá hàng hiếm. */
-    @Transactional
-    public CustomerOrder auctionOrder(User winner, String name, long amount, String note) {
-        CustomerOrder o = new CustomerOrder();
-        o.user = winner; o.buyerName = winner.fullName; o.phone = winner.phone; o.email = winner.email;
-        o.shippingAddress = "Cập nhật địa chỉ khi thanh toán"; o.note = note;
-        OrderItem oi = new OrderItem(); oi.order = o; oi.productName = name + " (đấu giá)"; oi.unitPrice = amount; oi.quantity = 1;
-        o.items.add(oi);
-        o.subtotal = amount; o.total = amount; o.paymentMethod = Enums.PaymentMethod.BANK_QR;
-        o.code = "AU" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyMMddHHmmss")) + (int) (Math.random() * 90 + 10);
-        o.timeline.put("PENDING", LocalDateTime.now());
-        return orders.save(o);
-    }
-
     /** Combo: mua X tặng Y (miễn phí món rẻ nhất trong mỗi nhóm) hoặc giá gói cố định. */
     public long bundleDiscount(List<OrderItem> items) {
         long total = 0;

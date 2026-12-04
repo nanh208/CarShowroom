@@ -39,7 +39,6 @@ export const PAY_METHOD = { COD: 'Thanh toán khi nhận hàng (COD)', BANK_QR: 
 export const PAY_STATUS = { UNPAID: 'Chưa thanh toán', PAID: 'Đã thanh toán', PARTIAL: 'Đang trả góp', REFUNDED: 'Đã hoàn tiền' }
 export const RETURN_STATUS = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối', REFUNDED: 'Đã hoàn tiền' }
 export const TICKET_STATUS = { OPEN: 'Đang chờ', ANSWERED: 'Đã phản hồi', CLOSED: 'Đã đóng' }
-export const AUCTION_STATUS = { SCHEDULED: 'Sắp diễn ra', LIVE: 'Đang đấu giá', ENDED: 'Đã kết thúc', CANCELLED: 'Đã huỷ' }
 export const VOUCHER_KIND = { PERCENT: 'Giảm %', FIXED: 'Giảm tiền', FREESHIP: 'Miễn phí ship' }
 export const HOTLINE = '1900 6868'
 export const AGES = { 3: 'Từ 3 tuổi', 6: 'Từ 6 tuổi', 8: 'Từ 8 tuổi', 14: 'Từ 14 tuổi' }

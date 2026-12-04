@@ -19,8 +19,8 @@ import { ref, computed, onMounted } from 'vue'
 import api from '../api'
 import { ago } from '../format'
 import Breadcrumb from '../components/Breadcrumb.vue'
-const KINDS = { '': 'Tất cả', ORDER: 'Đơn hàng', AUCTION: 'Đấu giá', SYSTEM: 'Khuyến mãi & hệ thống' }
-const ICON = { ORDER: '📦', AUCTION: '🔨', SYSTEM: '📣' }
+const KINDS = { '': 'Tất cả', ORDER: 'Đơn hàng', SYSTEM: 'Khuyến mãi & hệ thống' }
+const ICON = { ORDER: '📦', SYSTEM: '📣' }
 const list = ref([]), unread = ref(0), kind = ref(''), loading = ref(true)
 const shown = computed(() => list.value.filter(n => !kind.value || n.kind === kind.value || (kind.value === 'SYSTEM' && !KINDS[n.kind])))
 const count = k => k ? list.value.filter(n => n.kind === k).length : list.value.length

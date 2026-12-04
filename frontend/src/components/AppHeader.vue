@@ -11,7 +11,6 @@
           <router-link :to="{ path: '/products', query: { type: 'RC' } }" :class="{ on: isRC }" @mouseenter="mega = ''">{{ $t('Xe RC') }}</router-link>
           <router-link :to="{ path: '/products', query: { grp: 'ACCESSORY' } }" :class="{ on: isAcc }" @mouseenter="mega = 'acc'">{{ $t('Phụ kiện') }}</router-link>
           <router-link to="/collections" active-class="on" @mouseenter="mega = ''">{{ $t('Bộ sưu tập') }}</router-link>
-          <router-link to="/auctions" active-class="on" @mouseenter="mega = ''">{{ $t('Đấu giá') }}</router-link>
           <router-link to="/blog" active-class="on" @mouseenter="mega = ''">{{ $t('Tin tức') }}</router-link>
           <router-link to="/support" active-class="on" @mouseenter="mega = ''">{{ $t('Hỗ trợ') }}</router-link>
         </div>
@@ -19,7 +18,6 @@
           <router-link to="/" exact-active-class="on" @mouseenter="mega = ''">{{ $t('Trang chủ') }}</router-link>
           <router-link to="/products" :class="{ on: isCars }" @mouseenter="mega = 'cars'">{{ $t('Danh mục xe') }}</router-link>
           <router-link :to="{ path: '/products', query: { grp: 'ACCESSORY' } }" :class="{ on: isAcc }" @mouseenter="mega = 'acc'">{{ $t('Phụ kiện') }}</router-link>
-          <router-link to="/auctions" active-class="on" @mouseenter="mega = ''">{{ $t('Đấu giá') }}</router-link>
           <router-link to="/blog" active-class="on" @mouseenter="mega = ''">{{ $t('Tin tức') }}</router-link>
           <router-link to="/support" active-class="on" @mouseenter="mega = ''">{{ $t('Dịch vụ') }}</router-link>
           <router-link to="/faq" active-class="on" @mouseenter="mega = ''">{{ $t('Hỗ trợ') }}</router-link>
@@ -48,7 +46,7 @@
               <div class="ph"><b>{{ $t('Thông báo') }}</b><button v-if="notes.length" class="lnk" @click="readAll">{{ $t('Đánh dấu đã đọc') }}</button></div>
               <div v-if="!notes.length" class="none">{{ $t('Chưa có thông báo nào.') }}</div>
               <router-link v-for="n in notes" :key="n.id" :to="n.link || '/account'" :class="['ni', { unread: !n.read }]" @click="bell = false">
-                <span :class="['kind', n.kind]">{{ n.kind === 'AUCTION' ? 'Đấu giá' : n.kind === 'ORDER' ? 'Đơn hàng' : 'Hệ thống' }}</span>
+                <span :class="['kind', n.kind]">{{ n.kind === 'ORDER' ? 'Đơn hàng' : 'Hệ thống' }}</span>
                 <b>{{ n.title }}</b><p>{{ n.body }}</p><small>{{ dt(n.createdAt) }}</small></router-link>
               <router-link to="/notifications" class="all" @click="bell = false">{{ $t('Xem tất cả thông báo →') }}</router-link>
             </div>
@@ -213,7 +211,7 @@ const logout = () => { auth.logout(); router.push('/') }
 .ni { display: block; padding: 14px 18px; border-bottom: 1px solid var(--border); color: var(--text); }
 .ni:hover { background: #fafafa; color: var(--text); } .ni.unread { background: var(--bronze-soft); }
 .ni b { display: block; font-size: .9rem; margin: 4px 0 2px; } .ni p { color: var(--text-2); font-size: .84rem; } .ni small { color: var(--muted); font-size: .74rem; }
-.kind { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--bronze); } .kind.AUCTION { color: #c62828; }
+.kind { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--bronze); }
 .burger { display: none; width: 44px; height: 44px; margin-left: -10px; border: none; background: none; cursor: pointer; flex-direction: column; justify-content: center; align-items: center; gap: 5px; color: inherit; }
 .burger i { display: block; width: 22px; height: 2px; background: currentColor; }
 .cartpill em { font-style: normal; }

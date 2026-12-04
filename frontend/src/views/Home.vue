@@ -67,17 +67,6 @@
         </section>
         </div>
 
-        <section v-if="auctions.length && show('auctions')" class="block" :style="ord('auctions')">
-          <div class="bh"><h2>{{ $t('Đấu giá hàng hiếm') }}</h2><router-link to="/auctions">{{ $t('Tất cả phiên →') }}</router-link></div>
-          <div class="grid grid-3">
-            <router-link v-for="(a, i) in auctions" :key="a.id" v-reveal :to="`/auctions/${a.id}`" class="tile">
-              <img :src="a.images?.[0]" :alt="a.title" loading="lazy" />
-              <span :class="['live', a.status]">{{ a.status === 'LIVE' ? '● Đang đấu giá' : 'Sắp mở' }}</span>
-              <div class="cap"><span>{{ a.title }}</span><small>{{ vnd(a.currentPrice) }} · <Countdown :to="a.status === 'LIVE' ? a.endTime : a.startTime" /></small></div>
-            </router-link>
-          </div>
-        </section>
-
         <section v-if="reco.personal && reco.items.length && show('recent')" v-reveal class="block" :style="ord('recent')">
           <div class="bh"><h2>{{ $t('Dành riêng cho bạn') }}</h2><small class="muted">{{ $t('Dựa trên đơn đã mua và mẫu bạn đã xem') }}</small></div>
           <div v-stagger class="grid grid-4"><div v-for="it in reco.items.slice(0, 8)" :key="it.product.id" class="rec"><ProductCard :p="it.product" /><small class="why">{{ it.reason }}</small></div></div>
@@ -124,7 +113,7 @@ const reco = ref({ personal: false, items: [] })
 const layout = ref([]), bundles = ref([])
 const show = k => { const x = layout.value.find(l => l.key === k); return !x || x.visible !== false }
 const ord = k => ({ order: Math.max(0, layout.value.findIndex(l => l.key === k)) })
-const all = ref([]), loading = ref(true), auctions = ref([]), reviews = ref([]), banners = ref([]), flash = ref([]), totalProducts = ref(0)
+const all = ref([]), loading = ref(true), reviews = ref([]), banners = ref([]), flash = ref([]), totalProducts = ref(0)
 const hero = computed(() => banners.value.filter(b => b.position === 'HERO'))
 const promo = computed(() => banners.value.find(b => b.position === 'PROMO'))
 const cur = ref(0), pause = ref(false); let t
@@ -165,7 +154,6 @@ onMounted(async () => {
     flash.value = flash.value.map(x => m[x.flash.id] ? { ...x, flash: m[x.flash.id].flash, live: m[x.flash.id].live } : x).filter(x => x.live !== false) }, 15000)
   const [list, fl] = await Promise.all([api.get('/products', { params: { size: 60, sort: 'bestseller' } }), api.get('/flash-sales')])
   all.value = list.data.content; totalProducts.value = list.data.totalElements; flash.value = fl.data.filter(x => x.live).slice(0, 4); loading.value = false
-  api.get('/auctions').then(r => { auctions.value = r.data.filter(a => a.status === 'LIVE' || a.status === 'SCHEDULED').slice(0, 3) })
   api.get('/products/reviews/latest', { params: { limit: 3 } }).then(r => { reviews.value = r.data })
 })
 let ft

@@ -2,7 +2,7 @@
   <div class="container page">
     <Breadcrumb :items="[{ label: 'Về chúng tôi' }]" />
     <h1>Về ARES Toys</h1>
-    <p>Cửa hàng xe đồ chơi cho mọi lứa tuổi tại TP.HCM: xe mô hình die-cast, xe RC, xe trưng bày, bộ lắp ráp và phụ kiện RC chính hãng — kèm sân chơi RC và đấu giá hàng hiếm cho nhà sưu tầm.</p>
+    <p>Cửa hàng xe đồ chơi cho mọi lứa tuổi tại TP.HCM: xe mô hình die-cast, xe RC, xe trưng bày, bộ lắp ráp và phụ kiện RC chính hãng — kèm sân chơi RC cho nhà sưu tầm.</p>
     <div class="hero-img"><img loading="lazy" decoding="async" src="/images/toys/tamiya-mini4wd-0.jpg" alt="ARES Toys" /></div>
     <div class="grid grid-3 facts">
       <div class="card"><b>17</b><span>thương hiệu chính hãng</span></div>
@@ -11,7 +11,7 @@
     </div>
     <section id="terms" class="section card">
       <h3>Điều khoản dịch vụ</h3>
-      <p>Giá niêm yết đã gồm VAT. Đổi trả trong 7 ngày với sản phẩm còn nguyên tem, đủ phụ kiện. Voucher không cộng dồn; điểm thưởng dùng tối đa 50% giá trị đơn. Người thắng đấu giá cần thanh toán trong 48 giờ; quá hạn phiên có thể được trao cho người trả giá cao kế tiếp.</p>
+      <p>Giá niêm yết đã gồm VAT. Đổi trả trong 7 ngày với sản phẩm còn nguyên tem, đủ phụ kiện. Voucher không cộng dồn; điểm thưởng dùng tối đa 50% giá trị đơn.</p>
     </section>
     <section id="privacy" class="section card">
       <h3>Chính sách bảo mật</h3>

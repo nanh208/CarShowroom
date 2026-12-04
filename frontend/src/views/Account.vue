@@ -92,19 +92,6 @@
       </table>
     </div>
 
-    <div v-if="tab === 'bids'" class="card table-wrap">
-      <div v-if="!bids.length" class="empty">Bạn chưa tham gia phiên đấu giá nào. <router-link to="/auctions">Xem phiên đấu giá</router-link></div>
-      <table v-else class="table">
-        <thead><tr><th>Phiên</th><th>Giá bạn đặt</th><th>Giá hiện tại</th><th>Thời gian</th><th>Trạng thái</th><th /></tr></thead>
-        <tbody><tr v-for="b in bids" :key="b.id">
-          <td><router-link :to="`/auctions/${b.auctionId}`">{{ b.auctionTitle }}</router-link></td>
-          <td class="price">{{ vnd(b.amount) }}</td><td>{{ vnd(b.currentPrice) }}</td><td class="small">{{ dt(b.createdAt) }}</td>
-          <td><span :class="['badge', b.won ? 'badge-COMPLETED' : 'badge-' + (b.status === 'LIVE' ? 'CONFIRMED' : 'PENDING')]">{{ b.won ? 'Thắng' : AUCTION_STATUS[b.status] }}</span></td>
-          <td><router-link v-if="b.won && b.orderCode" :to="`/orders/${b.orderCode}`" class="btn btn-sm">Thanh toán</router-link></td>
-        </tr></tbody>
-      </table>
-    </div>
-
     <div v-if="tab === 'wallet'" class="grid grid-2 wallet">
       <div class="card wcard">
         <small>Ví tín dụng ARES</small><b class="bal">{{ vnd(w.storeCredit || 0) }}</b>
@@ -196,15 +183,14 @@ import AddressPicker from '../components/AddressPicker.vue'
 import { toast } from '../stores/prefs'
 const TIERS = [{ name: 'Đồng', label: 'mặc định', at: 0 }, { name: 'Bạc', label: 'chi 3 tr', at: 300 }, { name: 'Vàng', label: 'chi 10 tr', at: 1000 }, { name: 'Kim cương', label: 'chi 20 tr', at: 2000 }]
 import { useAuth } from '../stores/auth'
-import { ago, catalog, loadCatalog, vnd, dt, d, ORDER_STATUS, PAY_METHOD, PAY_STATUS, AUCTION_STATUS, RETURN_STATUS, TICKET_STATUS } from '../format'
+import { ago, catalog, loadCatalog, vnd, dt, d, ORDER_STATUS, PAY_METHOD, PAY_STATUS, RETURN_STATUS, TICKET_STATUS } from '../format'
 
 const auth = useAuth(), route = useRoute(), router = useRouter()
-const tabs = { profile: 'Hồ sơ', addresses: 'Sổ địa chỉ', orders: 'Đơn hàng', points: 'Điểm thưởng', wallet: 'Ví & quà tặng', returns: 'Đổi trả', tickets: 'Hỗ trợ', bids: 'Đấu giá của tôi', subscriptions: 'Mua định kỳ', affiliate: 'Tiếp thị liên kết', settings: 'Cài đặt' }
+const tabs = { profile: 'Hồ sơ', addresses: 'Sổ địa chỉ', orders: 'Đơn hàng', points: 'Điểm thưởng', wallet: 'Ví & quà tặng', returns: 'Đổi trả', tickets: 'Hỗ trợ', subscriptions: 'Mua định kỳ', affiliate: 'Tiếp thị liên kết', settings: 'Cài đặt' }
 const nextTier = computed(() => TIERS.find(t => t.at > (pts.value.points || 0)) || { at: 2000 })
 const tab = ref(tabs[route.query.tab] ? route.query.tab : 'profile')
 const profile = reactive({ fullName: auth.user.fullName, phone: auth.user.phone, avatarUrl: auth.user.avatarUrl })
 const pw = reactive({ currentPassword: '', newPassword: '' })
-const bids = ref([])
 const msg = reactive({}), addresses = ref([]), orders = ref([]), pts = ref({}), returnsList = ref([]), ticketsList = ref([]), addr = ref(null)
 
 const payPref = ref(auth.user.preferredPayment || ''), myAlerts = ref([])
@@ -230,7 +216,6 @@ async function load() {
   if (tab.value === 'addresses') { loadCatalog() }
   if (tab.value === 'addresses') addresses.value = (await api.get('/account/addresses')).data
   if (tab.value === 'orders') orders.value = (await api.get('/account/orders')).data
-  if (tab.value === 'bids') bids.value = (await api.get('/account/bids')).data
   if (tab.value === 'points') pts.value = (await api.get('/account/points')).data
   if (tab.value === 'returns') returnsList.value = (await api.get('/account/returns')).data
   if (tab.value === 'tickets') ticketsList.value = (await api.get('/tickets')).data
