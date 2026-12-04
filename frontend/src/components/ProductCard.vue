@@ -6,8 +6,6 @@
       <div class="tools" @click.prevent>
         <button :class="['tool wish', { on: prefs.isWished(p.id) }]" :aria-pressed="prefs.isWished(p.id)" :title="$t('Yêu thích')" @click.prevent="prefs.toggleWish(p)">
           <svg viewBox="0 0 24 24" width="18" height="18" :fill="prefs.isWished(p.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
-        <button :class="['tool', { on: prefs.inCompare(p.id) }]" :title="$t('So sánh')" @click.prevent="prefs.toggleCompare(p)">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M8 21H3v-5M21 3l-7 7M3 21l7-7"/></svg></button>
       </div>
     </router-link>
     <div class="body">

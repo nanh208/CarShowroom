@@ -59,7 +59,6 @@
             <div v-if="auth.loggedIn" class="umenu">
               <b>{{ auth.user.fullName }}</b><small>{{ auth.user.email }}</small>
               <router-link to="/account">{{ $t('Tài khoản của tôi') }}</router-link>
-              <router-link to="/compare">So sánh xe ({{ prefs.compare.length }})</router-link>
               <router-link v-if="auth.isStaff" to="/admin">{{ $t('Trang quản trị') }}</router-link>
               <button @click="logout">{{ $t('Đăng xuất') }}</button>
             </div>

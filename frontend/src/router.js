@@ -15,7 +15,6 @@ const routes = [
   { path: '/pay/:code', component: () => import('./views/PayMock.vue'), meta: { auth: true, bare: true } },
   { path: '/orders/:code/invoice', component: () => import('./views/Invoice.vue'), meta: { auth: true, bare: true } },
   { path: '/wishlist', component: () => import('./views/Wishlist.vue') },
-  { path: '/compare', component: () => import('./views/Compare.vue') },
   { path: '/faq', component: () => import('./views/Faq.vue') },
   { path: '/cart', component: () => import('./views/Cart.vue') },
   { path: '/checkout', component: () => import('./views/Checkout.vue') },
@@ -89,7 +88,7 @@ router.beforeEach(async to => {
 
 // Tiêu đề trang tiếng Việt cho từng màn hình
 const TITLES = [[/^\/rewards/, 'Phần thưởng'], [/^\/notifications/, 'Thông báo'], [/^\/$/, 'Trang chủ'], [/^\/products\/\d+/, 'Chi tiết sản phẩm'], [/^\/products/, 'Sản phẩm'], [/^\/cart/, 'Giỏ hàng'], [/^\/checkout/, 'Thanh toán'],
-  [/^\/track/, 'Tra cứu đơn hàng'], [/^\/gift-cards/, 'Thẻ quà tặng'], [/^\/bundles/, 'Combo ưu đãi'], [/^\/wishlist/, 'Yêu thích'], [/^\/compare/, 'So sánh'],
+  [/^\/track/, 'Tra cứu đơn hàng'], [/^\/gift-cards/, 'Thẻ quà tặng'], [/^\/bundles/, 'Combo ưu đãi'], [/^\/wishlist/, 'Yêu thích'],
   [/^\/account/, 'Tài khoản'], [/^\/orders/, 'Đơn hàng'], [/^\/support/, 'Hỗ trợ'], [/^\/faq/, 'Câu hỏi thường gặp'], [/^\/promotions/, 'Khuyến mãi'],
   [/^\/login/, 'Đăng nhập'], [/^\/register/, 'Đăng ký'], [/^\/admin/, 'Quản trị'], [/^\/about/, 'Về chúng tôi']]
 router.afterEach(to => { const t = TITLES.find(([re]) => re.test(to.path)); routeSeo(to, (t ? t[1] + ' · ' : '') + 'ARES Toys — Xe mô hình & RC') })

@@ -19,7 +19,7 @@ public class PlatformController {
     public PlatformController(UserPrefRepo prefs, ProductViewRepo views, ProductRepo products, JobService jobs) { this.prefs = prefs; this.views = views; this.products = products; this.jobs = jobs; }
 
     /** Khoá cho phép + kiểm tra định dạng. */
-    static final Map<String, Integer> KEYS = Map.of("compare", 3, "dashWidgets", 0, "wishlist", 50, "locale", -1, "currency", -2);
+    static final Map<String, Integer> KEYS = Map.of("dashWidgets", 0, "wishlist", 50, "locale", -1, "currency", -2);
 
     @GetMapping("/api/account/prefs")
     public Map<String, Object> allPrefs() {
