@@ -46,27 +46,6 @@ public class AdminPlusController {
             return m;
         }).sorted(Comparator.comparing((Map<String, Object> m) -> (Integer) m.get("orders")).reversed()).toList();
     }
-    // ===== Phân khúc khách hàng (RFM rút gọn) =====
-    @GetMapping("/segments")
-    public Map<String, Object> segments() {
-        var byUser = valid().stream().filter(o -> o.user != null).collect(Collectors.groupingBy(o -> o.user.id));
-        var now = LocalDateTime.now();
-        Map<String, List<Map<String, Object>>> seg = new LinkedHashMap<>();
-        for (String k : List.of("VIP", "LOYAL", "NEW", "AT_RISK", "NO_ORDER")) seg.put(k, new ArrayList<>());
-        for (User u : users.findAll()) {
-            if (u.role != Enums.Role.USER) continue;
-            var l = byUser.getOrDefault(u.id, List.of());
-            long spent = l.stream().filter(o -> o.status == Enums.OrderStatus.COMPLETED).mapToLong(o -> o.total).sum();
-            var last = l.stream().map(o -> o.createdAt).max(Comparator.naturalOrder()).orElse(null);
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", u.id); m.put("name", u.fullName); m.put("email", u.email); m.put("orders", l.size()); m.put("spent", spent); m.put("lastOrder", last); m.put("tier", u.tier);
-            String k = l.isEmpty() ? "NO_ORDER" : spent >= 10_000_000 ? "VIP" : last.isBefore(now.minusDays(60)) ? "AT_RISK" : l.size() >= 3 ? "LOYAL" : "NEW";
-            m.put("segment", k); seg.get(k).add(m);
-        }
-        Map<String, Object> out = new LinkedHashMap<>();
-        seg.forEach((k, v) -> out.put(k, Map.of("count", v.size(), "spent", v.stream().mapToLong(x -> (long) x.get("spent")).sum(), "members", v)));
-        return out;
-    }
 
     // ===== Bố cục trang chủ =====
     @PutMapping("/home-layout")
