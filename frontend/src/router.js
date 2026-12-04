@@ -36,7 +36,6 @@ const routes = [
   { path: '/register', component: () => import('./views/Register.vue'), meta: { bare: true } },
   { path: '/forgot-password', component: () => import('./views/ForgotPassword.vue'), meta: { bare: true } },
   { path: '/oauth-callback', component: () => import('./views/OAuthCallback.vue'), meta: { bare: true } },
-  { path: '/account/affiliate', redirect: '/account?tab=affiliate' },
   { path: '/account', component: () => import('./views/Account.vue'), meta: { auth: true } },
   {
     path: '/admin', component: () => import('./views/admin/AdminLayout.vue'), meta: { admin: true },
@@ -72,7 +71,6 @@ const routes = [
       { path: 'fulfillment', component: () => import('./views/admin/AdminFulfillment.vue') },
       { path: 'forecast', component: () => import('./views/admin/AdminForecast.vue') },
       { path: 'fraud', component: () => import('./views/admin/AdminFraud.vue') },
-      { path: 'affiliates', component: () => import('./views/admin/AdminAffiliates.vue') },
       { path: 'currency', component: () => import('./views/admin/AdminCurrency.vue') },
       { path: 'price-alerts', component: () => import('./views/admin/AdminPriceAlerts.vue') },
       { path: 'jobs', component: () => import('./views/admin/AdminJobs.vue'), meta: { adminOnly: true } },

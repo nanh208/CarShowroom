@@ -47,15 +47,8 @@ import { usePrefs } from './stores/prefs'
 const prefsStore = usePrefs()
 import { syncLocale } from './i18n'
 import { loadCurrency, setCurrency } from './format'
-import { useRoute as useRouteAff } from 'vue-router'
 import apiAff from './api'
 loadCurrency()
-// Tiếp thị liên kết: ?aff=MA → ghi nhận lượt nhấp + nhớ mã 30 ngày (gửi kèm header X-Aff khi đặt hàng)
-const routeAff = useRouteAff()
-watch(() => routeAff.query.aff, c => {
-  if (!c || typeof c !== 'string' || !/^[A-Za-z0-9]{3,20}$/.test(c)) return
-  apiAff.post(`/public/aff/${c}/click`).then(r => localStorage.setItem('aff', JSON.stringify({ code: r.data.code, exp: Date.now() + r.data.days * 864e5 }))).catch(() => {})
-}, { immediate: true })
 const syncCurrency = () => apiAff.get('/account/prefs').then(r => { if (r.data.currency) setCurrency(r.data.currency, { persist: false }) }).catch(() => {})
 import { online } from './pwa'
 watch(() => auth.loggedIn && auth.user?.id, v => { if (v) { prefsStore.syncFromServer(); syncLocale(); syncCurrency() } }, { immediate: true })
