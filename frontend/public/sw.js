@@ -23,14 +23,3 @@ self.addEventListener('fetch', e => {
   if (u.pathname.startsWith('/images/') || u.pathname.startsWith('/uploads/') || u.pathname.startsWith('/icons/')) { e.respondWith(staleWhileRevalidate(req, V + '-img')); return }
   if (API_CACHE.test(u.pathname + u.search)) { e.respondWith(networkFirst(req, V + '-api')); return }
 })
-
-// ===== Web Push: hiển thị thông báo + mở đúng trang khi bấm =====
-self.addEventListener('push', e => {
-  let d = {}; try { d = e.data ? e.data.json() : {} } catch { d = { title: 'ARES Toys', body: e.data && e.data.text() } }
-  e.waitUntil(self.registration.showNotification(d.title || 'ARES Toys', { body: d.body || '', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: d.tag, data: { url: d.url || '/' } }))
-})
-self.addEventListener('notificationclick', e => {
-  e.notification.close(); const url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin)
-  if (url.origin !== self.location.origin) return
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => { for (const c of cs) if ('focus' in c) { c.navigate(url.href); return c.focus() } return self.clients.openWindow(url.href) }))
-})
