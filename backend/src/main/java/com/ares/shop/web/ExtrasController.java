@@ -13,10 +13,10 @@ import java.util.stream.Collectors;
 @RestController @RequestMapping("/api")
 public class ExtrasController {
     private final ReviewRepo reviews; private final NotificationRepo notes; private final SubscriberRepo subs;
-    private final ProductRepo products; private final OrderRepo orders; private final QuestionRepo questions;
+    private final ProductRepo products; private final OrderRepo orders;
 
-    public ExtrasController(ReviewRepo reviews, NotificationRepo notes, SubscriberRepo subs, ProductRepo products, OrderRepo orders, QuestionRepo questions) {
-        this.questions = questions; this.reviews = reviews; this.notes = notes; this.subs = subs; this.products = products; this.orders = orders;
+    public ExtrasController(ReviewRepo reviews, NotificationRepo notes, SubscriberRepo subs, ProductRepo products, OrderRepo orders) {
+        this.reviews = reviews; this.notes = notes; this.subs = subs; this.products = products; this.orders = orders;
     }
 
     // ===== Đánh giá =====
@@ -90,42 +90,6 @@ public class ExtrasController {
             p.reviewCount = list.size(); p.rating = Math.round(list.stream().mapToInt(r -> r.rating).average().orElse(0) * 10) / 10.0;
             products.save(p);
         });
-    }
-
-    // ===== Hỏi đáp sản phẩm =====
-    @GetMapping("/products/{id}/questions")
-    public List<Question> questions(@PathVariable Long id) { return questions.findByProductIdAndVisibleTrueOrderByCreatedAtDesc(id); }
-
-    @PostMapping("/products/{id}/questions")
-    public Question ask(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        User u = Current.user();
-        Product p = products.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy sản phẩm"));
-        String q = body.getOrDefault("question", "").trim();
-        if (q.length() < 5) throw ApiException.bad("Câu hỏi tối thiểu 5 ký tự");
-        Question x = new Question(); x.productId = id; x.productName = p.name; x.user = u; x.authorName = u.fullName; x.question = q;
-        return questions.save(x);
-    }
-
-    @GetMapping("/admin/questions")
-    public List<Question> allQuestions() { return questions.findAllByOrderByCreatedAtDesc(); }
-
-    @PatchMapping("/admin/questions/{id}")
-    public Question answer(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        Question q = questions.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy câu hỏi"));
-        if (body.get("answer") instanceof String a && !a.isBlank()) {
-            q.answer = a.trim(); q.answeredBy = "ARES Toys"; q.answeredAt = java.time.LocalDateTime.now();
-            if (q.user != null) notifyAnswer(q);
-        }
-        if (body.get("visible") instanceof Boolean v) q.visible = v;
-        return questions.save(q);
-    }
-
-    @DeleteMapping("/admin/questions/{id}")
-    public void deleteQuestion(@PathVariable Long id) { questions.deleteById(id); }
-
-    private void notifyAnswer(Question q) {
-        Notification n = new Notification(); n.user = q.user; n.kind = "SYSTEM"; n.title = "Câu hỏi của bạn đã được trả lời";
-        n.body = q.productName + ": " + q.answer; n.link = "/products/" + q.productId + "#qa"; notes.save(n);
     }
 
     // ===== Thông báo =====

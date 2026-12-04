@@ -20,14 +20,14 @@ public class AdminController {
     private final ProductRepo products; private final BrandRepo brands; private final OrderRepo orders; private final UserRepo users;
     private final NotifyService notify; private final PromotionRepo promos; private final OrderService orderService;
     private final CategoryRepo categories; private final VariantRepo variants; private final FlashSaleRepo flash; private final BannerRepo banners;
-    private final StockRepo stock; private final ReturnRepo returns; private final TicketRepo tickets; private final QuestionRepo questions;
+    private final StockRepo stock; private final ReturnRepo returns; private final TicketRepo tickets;
 
     public AdminController(ProductRepo products, BrandRepo brands, OrderRepo orders, UserRepo users, PromotionRepo promos, OrderService orderService,
                            NotifyService notify, CategoryRepo categories, VariantRepo variants, FlashSaleRepo flash, BannerRepo banners,
-                           StockRepo stock, ReturnRepo returns, TicketRepo tickets, QuestionRepo questions) {
+                           StockRepo stock, ReturnRepo returns, TicketRepo tickets) {
         this.products = products; this.brands = brands; this.orders = orders; this.users = users; this.promos = promos; this.orderService = orderService;
         this.notify = notify; this.categories = categories; this.variants = variants; this.flash = flash; this.banners = banners;
-        this.stock = stock; this.returns = returns; this.tickets = tickets; this.questions = questions;
+        this.stock = stock; this.returns = returns; this.tickets = tickets;
     }
 
     static boolean counts(CustomerOrder o) { return o.status != Enums.OrderStatus.CANCELLED && o.status != Enums.OrderStatus.RETURNED; }
@@ -52,7 +52,6 @@ public class AdminController {
         m.put("products", products.count()); m.put("lowStock", low.size()); m.put("lowStockItems", low.stream().limit(8).toList());
         m.put("returnsPending", returns.findAll().stream().filter(r -> r.status == Enums.ReturnStatus.PENDING).count());
         m.put("ticketsOpen", tickets.findAll().stream().filter(t -> t.status == Enums.TicketStatus.OPEN).count());
-        m.put("questionsOpen", questions.findAll().stream().filter(q -> q.answer == null).count());
         m.put("ordersByStatus", byStatus); m.put("topProducts", top);
         m.put("recentOrders", orders.findAllByOrderByCreatedAtDesc().stream().limit(6).toList());
         return m;

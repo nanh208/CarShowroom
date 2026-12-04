@@ -45,7 +45,6 @@ const routes = [
       { path: 'flash-sales', component: () => import('./views/admin/AdminFlash.vue') },
       { path: 'banners', component: () => import('./views/admin/AdminBanners.vue') },
       { path: 'catalog', component: () => import('./views/admin/AdminCatalog.vue') },
-      { path: 'questions', component: () => import('./views/admin/AdminQuestions.vue') },
       { path: 'tickets', component: () => import('./views/admin/AdminTickets.vue') },
       { path: 'reports', component: () => import('./views/admin/AdminReports.vue'), meta: { adminOnly: true } },
       { path: 'reviews', component: () => import('./views/admin/AdminReviews.vue') },
