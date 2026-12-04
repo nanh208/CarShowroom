@@ -36,7 +36,7 @@
       <span v-if="meta.maxPrice" class="chip">≤ {{ meta.maxPrice.toLocaleString('vi-VN') }}đ</span><span v-if="meta.age" class="chip">{{ meta.age }}+ tuổi</span>
     </div>
     <div v-if="loadErr" class="alert alert-error">Không tải được sản phẩm: {{ loadErr }} <button class="btn btn-sm btn-outline" @click="load">{{ $t('Thử lại') }}</button></div>
-    <p class="muted small cnt">{{ total }} sản phẩm<span v-if="f.q"> cho “{{ f.q }}”</span> · Trang {{ page + 1 }}/{{ Math.max(pages, 1) }} · <router-link to="/finder">{{ $t('Chưa biết chọn gì? Tìm mẫu phù hợp →') }}</router-link></p>
+    <p class="muted small cnt">{{ total }} sản phẩm<span v-if="f.q"> cho “{{ f.q }}”</span> · Trang {{ page + 1 }}/{{ Math.max(pages, 1) }}</p>
     <section>
       <Skeleton v-if="loading && !items.length" :count="8" />
       <div v-else-if="!items.length && !loading" class="empty card">{{ $t('Không tìm thấy sản phẩm phù hợp.') }} <button class="link" @click="reset">{{ $t('Xoá bộ lọc') }}</button></div>
