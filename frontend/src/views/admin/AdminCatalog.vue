@@ -62,4 +62,6 @@ const del = async (kind, x) => {
 }
 onMounted(load)
 </script>
-<style scoped>.two { grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; } .logo { width: 48px; height: 28px; object-fit: contain; } h3 { margin: 0 0 12px; }</style>
+<style scoped>
+.two { grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; } .logo { width: 48px; height: 28px; object-fit: contain; } h3 { margin: 0 0 12px; }
+</style>
