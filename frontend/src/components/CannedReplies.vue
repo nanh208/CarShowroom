@@ -1,16 +1,10 @@
 <template>
-  <div class="cr">
-    <button type="button" class="btn btn-sm btn-outline" :aria-expanded="open" @click="open = !open">Mẫu trả lời ▾</button>
-    <div v-if="open" class="cr-pop" @keydown.esc="open = false">
-      <input ref="inp" v-model="q" class="input" placeholder="Tìm mẫu…" aria-label="Tìm mẫu trả lời" />
-      <ul>
+  <div class="cr"><button type="button" class="btn btn-sm btn-outline" :aria-expanded="open" @click="open = !open">Mẫu trả lời ▾</button><div v-if="open" class="cr-pop" @keydown.esc="open = false">
+      <input ref="inp" v-model="q" class="input" placeholder="Tìm mẫu…" aria-label="Tìm mẫu trả lời" /><ul>
         <li v-for="(c, i) in shown" :key="c.t + i"><button type="button" class="use" @click="use(c)"><b>{{ c.t }}</b><small>{{ fill(c.b) }}</small></button><button type="button" class="del" :aria-label="`Xoá mẫu ${c.t}`" @click="del(c)">×</button></li>
-        <li v-if="!shown.length" class="muted small" style="padding:8px">Không có mẫu.</li>
-      </ul>
+        <li v-if="!shown.length" class="muted small" style="padding:8px">Không có mẫu.</li></ul>
       <div class="add"><button type="button" class="lnk" :disabled="!current?.trim()" @click="saveCurrent">+ Lưu nội dung đang soạn thành mẫu</button></div>
-      <small class="muted">Biến: {ten} = tên khách, {ma_don} = mã đơn</small>
-    </div>
-  </div>
+      <small class="muted">Biến: {ten} = tên khách, {ma_don} = mã đơn</small></div></div>
 </template>
 <script setup>
 // Mẫu trả lời nhanh cho chat & phiếu hỗ trợ (lưu trên trình duyệt của nhân viên)
@@ -37,8 +31,7 @@ watch(open, async v => { if (v) { await nextTick(); inp.value?.focus() } })
 <style scoped>
 .cr { position: relative; }
 .cr-pop { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 40; width: min(380px, 86vw); background: var(--surface); border: 1px solid var(--border); box-shadow: 0 20px 40px -10px rgba(0,0,0,.3); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-ul { list-style: none; max-height: 260px; overflow-y: auto; }
-li { display: flex; align-items: stretch; border-bottom: 1px solid var(--border); }
+ul { list-style: none; max-height: 260px; overflow-y: auto; } li { display: flex; align-items: stretch; border-bottom: 1px solid var(--border); }
 .use { flex: 1; text-align: left; background: none; border: none; padding: 8px 6px; cursor: pointer; color: var(--text); font-family: inherit; min-width: 0; }
 .use:hover { background: var(--bronze-soft); } .use b { display: block; font-size: .85rem; } .use small { display: block; color: var(--muted); font-size: .76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .del { background: none; border: none; color: var(--muted); cursor: pointer; width: 28px; } .del:hover { color: var(--danger); }

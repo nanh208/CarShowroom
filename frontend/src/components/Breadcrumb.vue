@@ -1,9 +1,6 @@
 <template>
-  <nav class="crumb" aria-label="breadcrumb">
-    <router-link to="/">Trang chủ</router-link>
-    <template v-for="(c, i) in items" :key="i"><span class="sep">/</span>
-      <router-link v-if="c.to" :to="c.to">{{ c.label }}</router-link><span v-else class="cur">{{ c.label }}</span></template>
-  </nav>
+  <nav class="crumb" aria-label="breadcrumb"><router-link to="/">Trang chủ</router-link><template v-for="(c, i) in items" :key="i"><span class="sep">/</span>
+      <router-link v-if="c.to" :to="c.to">{{ c.label }}</router-link><span v-else class="cur">{{ c.label }}</span></template></nav>
 </template>
 <script setup>defineProps({ items: { type: Array, default: () => [] } })</script>
 <style scoped>

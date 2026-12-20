@@ -1,6 +1,5 @@
 <template>
-  <SiteBackground />
-  <RoadProgress />
+  <transition name="fade"><div v-if="!online" class="offline-bar" role="status">{{ $t('Bạn đang ngoại tuyến — đang hiển thị dữ liệu đã lưu.') }}</div></transition><SiteBackground /><RoadProgress />
   <template v-if="$route.meta.bare || $route.path.startsWith('/admin')">
     <router-view />
   </template>
@@ -12,41 +11,45 @@
       </router-view>
     </main>
     <AppFooter />
-    <ChatWidget />
-    <CompareBar />
     <TabBar />
     <MobileNav />
     <MiniCart />
     <RecentBuyers />
-    <BackToTop />
   </template>
   <Toasts />
 </template>
+
 <script setup>
 import AppHeader from './components/AppHeader.vue'
 import SiteBackground from './components/SiteBackground.vue'
+import { loadAppearance } from './stores/theme'
+loadAppearance()
 import AppFooter from './components/AppFooter.vue'
-import ChatWidget from './components/ChatWidget.vue'
-import CompareBar from './components/CompareBar.vue'
 import Toasts from './components/Toasts.vue'
 import RoadProgress from './components/RoadProgress.vue'
 import TabBar from './components/TabBar.vue'
 import MobileNav from './components/MobileNav.vue'
 import MiniCart from './components/MiniCart.vue'
 import RecentBuyers from './components/RecentBuyers.vue'
-import BackToTop from './components/BackToTop.vue'
-import { loadAppearance } from './stores/theme'
 import { useCart } from './stores/cart'
 import { useAuth } from './stores/auth'
-import { usePrefs } from './stores/prefs'
-import { loadCatalog } from './format'
 import api from './api'
 import { watch } from 'vue'
-loadAppearance(); loadCatalog()
-const cart = useCart(), auth = useAuth(), prefsStore = usePrefs(); let syncT
-watch(() => auth.loggedIn && auth.user?.id, v => { if (v) prefsStore.syncFromServer() }, { immediate: true })
-watch(() => cart.items.map(i => i.key + ':' + i.quantity).join(), () => {
-  if (!auth.loggedIn) return
-  clearTimeout(syncT); syncT = setTimeout(() => api.put('/public/cart-sync', { items: cart.items.map(i => ({ productId: i.productId, variantId: i.variantId, name: i.name, image: i.image, quantity: i.quantity, unitPrice: i.unitPrice })), subtotal: cart.subtotal }).catch(() => {}), 4000)
-})
+import { loadCatalog } from './format'
+loadCatalog()
+// Đồng bộ tùy chọn cá nhân sau khi đăng nhập
+const cart = useCart(), auth = useAuth()
+import { usePrefs } from './stores/prefs'
+const prefsStore = usePrefs()
+import { syncLocale } from './i18n'
+import { loadCurrency, setCurrency } from './format'
+import apiAff from './api'
+loadCurrency()
+const syncCurrency = () => apiAff.get('/account/prefs').then(r => { if (r.data.currency) setCurrency(r.data.currency, { persist: false }) }).catch(() => {})
+import { online } from './pwa'
+watch(() => auth.loggedIn && auth.user?.id, v => { if (v) { prefsStore.syncFromServer(); syncLocale(); syncCurrency() } }, { immediate: true })
 </script>
+
+<style>
+.offline-bar { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 90; background: #1d1d1f; color: #fff; padding: 8px 14px; font-size: .82rem; border-radius: 99px; box-shadow: 0 8px 24px -8px rgba(0,0,0,.4); max-width: calc(100% - 24px); text-align: center; }
+</style>

@@ -1,9 +1,11 @@
 // Hiệu ứng chuyển động chủ đề xe: reveal khi cuộn (1 lần), bay vào giỏ. Tôn trọng prefers-reduced-motion.
 export const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
 let io
 const observer = () => io || (io = new IntersectionObserver(entries => {
   entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } })
 }, { rootMargin: '0px 0px 120px 0px', threshold: 0 }))
+
 /** v-reveal="'left' | 'right' | 'up' | 'zoom'"  · v-reveal:120 (độ trễ ms) */
 export const vReveal = {
   mounted(el, b) {
@@ -17,6 +19,7 @@ export const vReveal = {
   },
   unmounted(el) { clearTimeout(el._rvT); io?.unobserve(el) }
 }
+
 /** Ảnh sản phẩm "lái" theo đường cong vào icon giỏ hàng, để lại vệt bánh xe; ~520ms, tắt khi reduced-motion. */
 const visible = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' }
 export function cartTarget() {
@@ -50,6 +53,7 @@ export function flyToCart(src, from) {
     tr.animate([{ opacity: 0 }, { opacity: .55, offset: .25 }, { opacity: 0 }], { duration: 380, delay: D * t * 0.85, easing: 'ease-out', fill: 'both' }).onfinish = () => tr.remove()
   }
 }
+
 /** Pháo giấy cờ caro (thành công đặt hàng). */
 export function checkeredConfetti(host, n = 46) {
   if (reduced() || !host) return
@@ -66,6 +70,7 @@ export function checkeredConfetti(host, n = 46) {
       { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' }).onfinish = () => c.remove()
   }
 }
+
 /** v-stagger: các phần tử con hiện lần lượt (40ms/phần tử, tối đa 10 bậc) khi khối vào màn hình; cập nhật khi danh sách đổi. */
 const tagKids = el => { [...el.children].forEach((c, i) => { if (!c.style.getPropertyValue('--i')) c.style.setProperty('--i', Math.min(i, 10)) }) }
 export const vStagger = {
@@ -77,6 +82,7 @@ export const vStagger = {
   updated(el) { if (!reduced()) tagKids(el) },
   unmounted(el) { clearTimeout(el._stT); io?.unobserve(el) }
 }
+
 /** Gợn sóng khi bấm (chỉ phản hồi thao tác bấm/chạm, không theo chuột). */
 function ripple(e) {
   const b = e.target.closest?.('.btn, .chip, .ripple'); if (!b || reduced() || b.disabled) return
@@ -86,4 +92,5 @@ function ripple(e) {
   if (getComputedStyle(b).position === 'static') b.style.position = 'relative'
   b.style.overflow = 'hidden'; b.appendChild(i); setTimeout(() => i.remove(), 500)
 }
+
 export default { install(app) { app.directive('reveal', vReveal); app.directive('stagger', vStagger); if (typeof document !== 'undefined') document.addEventListener('pointerdown', ripple, { passive: true }) } }

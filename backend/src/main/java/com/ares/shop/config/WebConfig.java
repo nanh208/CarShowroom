@@ -1,7 +1,9 @@
 package com.ares.shop.config;
+
 import com.ares.shop.web.UploadController;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.*;
+
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
     private final StaffPermissionInterceptor staffPerms;
