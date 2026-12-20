@@ -1,7 +1,6 @@
 <template>
   <div :class="['grid', `grid-${cols}`]" aria-busy="true">
-    <div v-for="i in count" :key="i" class="sk-card"><div class="sk sk-img" /><div class="sk sk-line" /><div class="sk sk-line short" /><div class="sk sk-line half" /></div>
-  </div>
+    <div v-for="i in count" :key="i" class="sk-card"><div class="sk sk-img" /><div class="sk sk-line" /><div class="sk sk-line short" /><div class="sk sk-line half" /></div></div>
 </template>
 <script setup>defineProps({ count: { type: Number, default: 8 }, cols: { type: Number, default: 4 } })</script>
 <style scoped>

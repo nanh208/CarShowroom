@@ -1,17 +1,10 @@
 <template>
-  <div>
-    <h1>Phân quyền nhân viên</h1>
+  <div><h1>Phân quyền nhân viên</h1>
     <p class="muted" style="margin:-16px 0 18px">Chọn các mục tài khoản <b>STAFF</b> được truy cập. Quản trị viên (ADMIN) luôn có toàn quyền; Báo cáo, Nhật ký và Phân quyền chỉ dành cho ADMIN.</p>
-    <div class="card table-wrap">
-      <table class="table matrix">
-        <thead><tr><th>Mục</th><th>ADMIN</th><th>STAFF</th></tr></thead>
-        <tbody>
+    <div class="card table-wrap"><table class="table matrix"><thead><tr><th>Mục</th><th>ADMIN</th><th>STAFF</th></tr></thead><tbody>
           <tr v-for="s in sections" :key="s"><td>{{ LABEL[s] || s }}</td><td><input type="checkbox" checked disabled :aria-label="`ADMIN: ${LABEL[s]}`" /></td>
             <td><input v-model="staff" type="checkbox" :value="s" :aria-label="`STAFF: ${LABEL[s]}`" /></td></tr>
-          <tr v-for="s in ADMIN_ONLY" :key="s" class="muted"><td>{{ s }}</td><td><input type="checkbox" checked disabled /></td><td><input type="checkbox" disabled /></td></tr>
-        </tbody>
-      </table>
-    </div>
+          <tr v-for="s in ADMIN_ONLY" :key="s" class="muted"><td>{{ s }}</td><td><input type="checkbox" checked disabled /></td><td><input type="checkbox" disabled /></td></tr></tbody></table></div>
     <div class="row" style="margin-top:14px"><button class="btn" :disabled="busy" @click="save">Lưu phân quyền</button><button class="btn btn-outline" @click="staff = [...sections]">Chọn tất cả</button><button class="btn btn-outline" @click="staff = []">Bỏ chọn</button></div>
   </div>
 </template>

@@ -1,12 +1,9 @@
 <template>
-  <div class="container page">
-    <Breadcrumb :items="[{ label: 'Danh sách yêu thích được chia sẻ' }]" />
+  <div class="container page"><Breadcrumb :items="[{ label: 'Danh sách yêu thích được chia sẻ' }]" />
     <div class="row between head"><div><h1>{{ title }}</h1><p class="muted">{{ list.length }} sản phẩm · chia sẻ từ một người bạn ARES Toys</p></div>
-      <button v-if="list.length" class="btn" @click="addAll">Thêm tất cả vào giỏ</button></div>
-    <div v-if="loading" class="spinner" />
+      <button v-if="list.length" class="btn" @click="addAll">Thêm tất cả vào giỏ</button></div><div v-if="loading" class="spinner" />
     <div v-else-if="!list.length" class="card empty">Danh sách trống hoặc liên kết đã hết hạn. <router-link to="/products">Xem sản phẩm →</router-link></div>
-    <div v-else class="grid grid-4"><ProductCard v-for="p in list" :key="p.id" :p="p" /></div>
-  </div>
+    <div v-else class="grid grid-4"><ProductCard v-for="p in list" :key="p.id" :p="p" /></div></div>
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue'

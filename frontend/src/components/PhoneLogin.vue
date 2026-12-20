@@ -1,11 +1,7 @@
 <template>
-  <form class="pl" @submit.prevent="step === 1 ? send() : verify()">
-    <div v-if="err" class="alert alert-error">{{ err }}</div>
-    <div class="field"><label for="pl-phone">{{ $t('Số điện thoại') }}</label>
-      <input id="pl-phone" v-model.trim="phone" class="input" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xx xxx xxx" :disabled="step > 1" required /></div>
-    <template v-if="step >= 2">
-      <p class="small muted">{{ $t('Mã 6 số đã gửi tới {0}. Hiệu lực 5 phút.', masked) }}</p>
-      <div class="field"><label for="pl-code">{{ $t('Mã OTP') }}</label>
+  <form class="pl" @submit.prevent="step === 1 ? send() : verify()"><div v-if="err" class="alert alert-error">{{ err }}</div><div class="field"><label for="pl-phone">{{ $t('Số điện thoại') }}</label>
+      <input id="pl-phone" v-model.trim="phone" class="input" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xx xxx xxx" :disabled="step > 1" required /></div><template v-if="step >= 2">
+      <p class="small muted">{{ $t('Mã 6 số đã gửi tới {0}. Hiệu lực 5 phút.', masked) }}</p><div class="field"><label for="pl-code">{{ $t('Mã OTP') }}</label>
         <input id="pl-code" ref="codeEl" v-model.trim="code" class="input otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" :disabled="step === 3" required /></div>
       <div v-if="step === 3" class="field"><label for="pl-totp">{{ $t('Mã xác thực 2 bước') }}</label><input id="pl-totp" ref="totpEl" v-model.trim="totp" class="input" inputmode="numeric" maxlength="6" required /></div>
     </template>
@@ -42,8 +38,6 @@ function reset() { step.value = 1; code.value = ''; totp.value = ''; retry = nul
 onUnmounted(() => clearInterval(timer))
 </script>
 <style scoped>
-.otp { letter-spacing: .4em; font-size: 1.2rem; text-align: center }
-.acts { margin-top: 10px }
-.link { background: none; border: 0; padding: 0; color: var(--accent, #f15a24); font: inherit }
+.otp { letter-spacing: .4em; font-size: 1.2rem; text-align: center } .acts { margin-top: 10px } .link { background: none; border: 0; padding: 0; color: var(--accent, #f15a24); font: inherit }
 .link:disabled { color: var(--muted) }
 </style>

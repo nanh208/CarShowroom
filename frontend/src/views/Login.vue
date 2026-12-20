@@ -1,12 +1,8 @@
 <template>
-  <AuthShell>
-    <h2>{{ $t('Đăng nhập') }}</h2>
-    <p class="muted small" style="margin:4px 0 20px">{{ $t('Chào mừng trở lại với ARES Toys') }}</p>
-    <div v-if="$route.query.expired" class="alert alert-info">{{ $t('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.') }}</div>
-    <div v-if="err" class="alert alert-error">{{ err }}</div>
+  <AuthShell><h2>{{ $t('Đăng nhập') }}</h2><p class="muted small" style="margin:4px 0 20px">{{ $t('Chào mừng trở lại với ARES Toys') }}</p>
+    <div v-if="$route.query.expired" class="alert alert-info">{{ $t('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.') }}</div><div v-if="err" class="alert alert-error">{{ err }}</div>
     <template v-if="mode === 'phone'">
-      <PhoneLogin @done="router.push(route.query.redirect || '/')" />
-      <button type="button" class="btn btn-outline btn-block back" @click="mode = 'email'">{{ $t('Đăng nhập bằng email') }}</button>
+      <PhoneLogin @done="router.push(route.query.redirect || '/')" /><button type="button" class="btn btn-outline btn-block back" @click="mode = 'email'">{{ $t('Đăng nhập bằng email') }}</button>
     </template>
     <form v-else @submit.prevent="submit">
       <div class="field"><label>Email</label><input v-model="email" class="input" type="email" required autocomplete="email" /></div>

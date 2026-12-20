@@ -2,8 +2,7 @@
   <div class="modal-bg" role="dialog" aria-modal="true" aria-label="Xem 360° và video" @click.self="$emit('close')" @keydown.esc="$emit('close')" @keydown.left="step(-1)" @keydown.right="step(1)">
     <div class="modal v3">
       <div class="row between"><div class="tabs" role="tablist"><button role="tab" :aria-selected="tab === '360'" :class="{ on: tab === '360' }" @click="tab = '360'">360°</button><button v-if="model" role="tab" :aria-selected="tab === '3d'" :class="{ on: tab === '3d' }" @click="tab = '3d'">3D · AR</button><button role="tab" :aria-selected="tab === 'video'" :class="{ on: tab === 'video' }" @click="tab = 'video'">Video</button></div>
-        <button ref="xb" class="x" aria-label="Đóng" @click="$emit('close')">×</button></div>
-      <template v-if="tab === '360'">
+        <button ref="xb" class="x" aria-label="Đóng" @click="$emit('close')">×</button></div><template v-if="tab === '360'">
         <div class="stage"><img :src="frames[i]" :alt="`${name} – góc ${i + 1}/${frames.length}`" /><span class="deg">{{ Math.round(i * 360 / frames.length) }}°</span></div>
         <div class="ctl"><button class="btn btn-sm btn-outline" aria-label="Xoay trái" @click="step(-1)">⟲</button>
           <input v-model.number="i" type="range" min="0" :max="frames.length - 1" step="1" aria-label="Góc xoay" />
@@ -51,19 +50,14 @@ onMounted(() => xb.value?.focus()); onUnmounted(() => clearInterval(t))
 <style scoped>
 .v3 { max-width: 760px; display: flex; flex-direction: column; gap: 12px; background: var(--surface); color: var(--text); }
 .tabs { display: flex; gap: 4px; } .tabs button { border: 1px solid var(--border); background: none; padding: 6px 14px; font: 600 .85rem inherit; font-family: inherit; cursor: pointer; color: var(--text); }
-.tabs button.on { background: #111; color: #fff; border-color: #111; }
-.x { background: none; border: none; font-size: 1.6rem; cursor: pointer; color: var(--text); width: 36px; height: 36px; }
-.stage { position: relative; background: var(--bg-2); aspect-ratio: 16/10; display: grid; place-items: center; overflow: hidden; }
-.stage img { width: 100%; height: 100%; object-fit: contain; }
+.tabs button.on { background: #111; color: #fff; border-color: #111; } .x { background: none; border: none; font-size: 1.6rem; cursor: pointer; color: var(--text); width: 36px; height: 36px; }
+.stage { position: relative; background: var(--bg-2); aspect-ratio: 16/10; display: grid; place-items: center; overflow: hidden; } .stage img { width: 100%; height: 100%; object-fit: contain; }
 .deg { position: absolute; right: 10px; top: 10px; background: #111; color: #fff; font: 600 .75rem 'Oswald', sans-serif; padding: 3px 8px; }
-.ctl { display: flex; gap: 8px; align-items: center; } .ctl input { flex: 1; min-width: 0; accent-color: var(--accent); }
-.vid { width: 100%; background: #000; aspect-ratio: 16/9; }
+.ctl { display: flex; gap: 8px; align-items: center; } .ctl input { flex: 1; min-width: 0; accent-color: var(--accent); } .vid { width: 100%; background: #000; aspect-ratio: 16/9; }
 .ph { position: relative; aspect-ratio: 16/9; background: #111; overflow: hidden; } .ph img { width: 100%; height: 100%; object-fit: cover; opacity: .35; }
 .ph div { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 8px; color: #fff; padding: 20px; }
 .ph b { font: 600 1.2rem 'Oswald', sans-serif; } .ph span { font-size: .85rem; opacity: .8; max-width: 420px; }
 @media (max-width: 520px) { .ctl { flex-wrap: wrap; } .ctl input { flex-basis: 100%; order: -1; } }
 .s3d { position: relative; aspect-ratio: 4 / 3; max-height: 62vh; background: var(--surface-2, #f3f1ec); border-radius: 10px; overflow: hidden; display: grid; place-items: center }
-.s3d model-viewer { width: 100%; height: 100%; --poster-color: transparent }
-.arbtn { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%) }
-.err { color: #c62828 }
+.s3d model-viewer { width: 100%; height: 100%; --poster-color: transparent } .arbtn { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%) } .err { color: #c62828 }
 </style>

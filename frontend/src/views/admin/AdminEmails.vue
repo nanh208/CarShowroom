@@ -1,19 +1,11 @@
 <template>
-  <div>
-    <h1>Hộp thư đi <small class="muted" style="font-size:.9rem">(email mô phỏng — không gửi thật)</small></h1>
+  <div><h1>Hộp thư đi <small class="muted" style="font-size:.9rem">(email mô phỏng — không gửi thật)</small></h1>
     <div class="chips"><button v-for="k in kinds" :key="k" :class="['chip', { on: kind === k }]" @click="kind = k">{{ KIND[k] || 'Tất cả' }} <small>{{ k ? list.filter(m => m.kind === k).length : list.length }}</small></button></div>
-    <div class="split">
-      <div class="card ml">
-        <button v-for="m in shown" :key="m.id" :class="['mi', { on: cur?.id === m.id }]" @click="cur = m">
+    <div class="split"><div class="card ml"><button v-for="m in shown" :key="m.id" :class="['mi', { on: cur?.id === m.id }]" @click="cur = m">
           <span class="k">{{ KIND[m.kind] || m.kind }}</span><b>{{ m.subject }}</b><small class="muted">{{ m.toAddr }} · {{ ago(m.createdAt) }}</small></button>
-        <p v-if="!shown.length" class="muted">Không có email.</p>
-      </div>
-      <div class="card mv">
+        <p v-if="!shown.length" class="muted">Không có email.</p></div><div class="card mv">
         <template v-if="cur"><h3>{{ cur.subject }}</h3><p class="small muted">Tới: {{ cur.toAddr }} · {{ dt(cur.createdAt) }}</p><pre>{{ cur.body }}</pre></template>
-        <p v-else class="muted">Chọn một email để xem nội dung.</p>
-      </div>
-    </div>
-  </div>
+        <p v-else class="muted">Chọn một email để xem nội dung.</p></div></div></div>
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue'

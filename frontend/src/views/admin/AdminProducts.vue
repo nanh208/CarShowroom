@@ -1,21 +1,14 @@
 <template>
   <div>
     <div class="row between"><h1>Quản lý sản phẩm</h1><div class="row"><router-link to="/admin/catalog" class="btn btn-outline btn-sm">Danh mục & hãng</router-link><button class="btn btn-outline btn-sm" @click="imp = { text: '', result: null }">Nhập CSV</button><button class="btn" @click="edit()">+ Thêm sản phẩm</button></div></div>
-    <div class="row" style="margin-bottom:14px">
-      <input v-model="q" class="input" style="max-width:280px" placeholder="Tìm theo tên, SKU..." @keyup.enter="load" />
+    <div class="row" style="margin-bottom:14px"><input v-model="q" class="input" style="max-width:280px" placeholder="Tìm theo tên, SKU..." @keyup.enter="load" />
       <select v-model="type" class="input" style="max-width:200px" @change="load"><option value="">Tất cả danh mục</option><option v-for="c in catalog.categories" :key="c.code" :value="c.code">{{ c.name }}</option></select>
-      <button class="btn btn-sm btn-outline" @click="load">Tìm</button>
-    </div>
-    <div v-if="sel.length" class="bulk" role="region" aria-label="Sửa hàng loạt">
-      <b>Đã chọn {{ sel.length }}</b>
+      <button class="btn btn-sm btn-outline" @click="load">Tìm</button></div><div v-if="sel.length" class="bulk" role="region" aria-label="Sửa hàng loạt"><b>Đã chọn {{ sel.length }}</b>
       <select v-model="bk.mode" class="input" aria-label="Kiểu sửa"><option value="PERCENT">Giá ± %</option><option value="SET">Đặt giá (đ)</option><option value="STOCK_ADD">Tồn kho + / −</option><option value="STOCK_SET">Đặt tồn kho</option></select>
       <input v-model.number="bk.value" type="number" class="input num" :placeholder="bk.mode === 'PERCENT' ? 'VD: -10' : 'Giá trị'" aria-label="Giá trị" />
       <button class="btn btn-sm" :disabled="bk.value === '' || bk.value === null || busy" @click="bulk()">Áp dụng</button>
       <button class="btn btn-sm btn-outline" @click="bulk(false)">Ẩn</button><button class="btn btn-sm btn-outline" @click="bulk(true)">Hiện</button>
-      <button class="btn btn-sm btn-outline" @click="sel = []">Bỏ chọn</button>
-    </div>
-    <div class="card table-wrap">
-      <table class="table">
+      <button class="btn btn-sm btn-outline" @click="sel = []">Bỏ chọn</button></div><div class="card table-wrap"><table class="table">
         <thead><tr><th class="ck"><input type="checkbox" :checked="sel.length && sel.length === items.length" aria-label="Chọn tất cả" @change="sel = $event.target.checked ? items.map(p => p.id) : []" /></th><th>Sản phẩm</th><th>Danh mục</th><th>Tỷ lệ / Tuổi</th><th>Giá</th><th>Tồn</th><th>Đã bán</th><th>★</th><th>Trạng thái</th><th /></tr></thead>
         <tbody><tr v-for="p in items" :key="p.id" :class="{ off: !p.active, picked: sel.includes(p.id) }">
           <td class="ck"><input v-model="sel" type="checkbox" :value="p.id" :aria-label="`Chọn ${p.name}`" /></td>
@@ -26,41 +19,28 @@
           <td :class="{ low: p.stock <= 5 }">{{ p.stock }}</td><td>{{ p.sold }}</td><td class="small">{{ p.reviewCount ? p.rating?.toFixed(1) : '—' }}</td>
           <td><span :class="['badge', p.active ? 'badge-COMPLETED' : '']">{{ p.active ? 'Đang bán' : 'Ẩn' }}</span></td>
           <td><div class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn btn-sm btn-outline" @click="edit(p)">Sửa</button>
-            <button v-if="p.active" class="btn btn-sm btn-outline danger-text" @click="remove(p)">Ẩn</button>
-            <button v-else class="btn btn-sm btn-outline" @click="restore(p)">Hiện</button></div></td>
-        </tr></tbody>
-      </table>
-    </div>
+            <button v-if="p.active" class="btn btn-sm btn-outline danger-text" @click="remove(p)">Ẩn</button><button v-else class="btn btn-sm btn-outline" @click="restore(p)">Hiện</button></div></td>
+        </tr></tbody></table></div>
 
-    <div v-if="imp" class="modal-bg" @click.self="imp = null">
-      <div class="modal">
-        <h3>Nhập sản phẩm từ CSV</h3>
+    <div v-if="imp" class="modal-bg" @click.self="imp = null"><div class="modal"><h3>Nhập sản phẩm từ CSV</h3>
         <p class="small muted">Cột: <code>sku,name,brand,type,grp,scale,price,oldPrice,stock,image,description,ageMin,active</code> — bắt buộc <b>sku, name, price</b>. Trùng SKU sẽ cập nhật. Bấm <b>Kiểm tra</b> để xem báo cáo từng dòng trước khi ghi.</p>
         <div class="row" style="margin:10px 0;gap:8px;flex-wrap:wrap"><label class="btn btn-sm btn-outline">Chọn file .csv<input type="file" accept=".csv,text/csv" hidden @change="readCsv" /></label><button class="btn btn-sm btn-outline" @click="imp.text = SAMPLE; imp.result = null">Dán mẫu</button><button class="btn btn-sm btn-outline" @click="exportCsv">Xuất CSV hiện tại</button></div>
-        <textarea v-model="imp.text" class="input mono" rows="6" placeholder="sku,name,brand,type,grp,scale,price,stock" @input="imp.result = null" />
-        <div v-if="imp.result" class="rep">
+        <textarea v-model="imp.text" class="input mono" rows="6" placeholder="sku,name,brand,type,grp,scale,price,stock" @input="imp.result = null" /><div v-if="imp.result" class="rep">
           <div class="sum"><span class="badge badge-COMPLETED">Tạo {{ imp.result.created }}</span><span class="badge badge-SHIPPING">Cập nhật {{ imp.result.updated }}</span><span class="badge">Bỏ qua {{ imp.result.skipped }}</span><span :class="['badge', imp.result.failed ? 'badge-CANCELLED' : '']">Lỗi {{ imp.result.failed }}</span>
             <b v-if="imp.result.applied" class="ok">✓ Đã ghi vào hệ thống</b><b v-else-if="imp.result.blockedByErrors" class="bad">Chưa ghi: còn dòng lỗi (chế độ tất cả hoặc không)</b><span v-else class="muted small">Kết quả kiểm tra — chưa ghi</span></div>
           <p v-if="imp.result.unknownColumns?.length" class="small muted">Cột bị bỏ qua: {{ imp.result.unknownColumns.join(', ') }}</p>
           <div class="table-wrap" style="max-height:260px;overflow:auto"><table class="table small"><thead><tr><th>Dòng</th><th>SKU</th><th>Kết quả</th><th>Chi tiết</th></tr></thead>
-            <tbody><tr v-for="r in imp.result.report" :key="r.row" :class="'a-' + r.action">
-              <td>{{ r.row }}</td><td class="mono">{{ r.sku || '—' }}</td><td><b>{{ ACT[r.action] }}</b></td>
+            <tbody><tr v-for="r in imp.result.report" :key="r.row" :class="'a-' + r.action"><td>{{ r.row }}</td><td class="mono">{{ r.sku || '—' }}</td><td><b>{{ ACT[r.action] }}</b></td>
               <td><div v-for="e in r.errors" :key="e" class="bad">✕ {{ e }}</div><div v-for="w in r.warnings" :key="w" class="warn">! {{ w }}</div>
                 <div v-for="(v, k) in r.changes" :key="k" class="muted">{{ k }}: {{ v[0] }} → <b>{{ v[1] }}</b></div></td></tr></tbody></table></div>
-          <button v-if="imp.result.failed" class="btn btn-sm btn-outline" style="margin-top:8px" @click="errCsv">Tải danh sách lỗi (.csv)</button>
-        </div>
+          <button v-if="imp.result.failed" class="btn btn-sm btn-outline" style="margin-top:8px" @click="errCsv">Tải danh sách lỗi (.csv)</button></div>
         <label class="row small" style="gap:6px;margin-top:10px"><input v-model="imp.atomic" type="checkbox" /> Tất cả hoặc không (có lỗi thì không ghi dòng nào)</label>
         <div class="row" style="margin-top:12px;gap:8px"><button class="btn btn-outline" :disabled="!imp.text.trim() || busy" @click="doImport(true)">{{ busy ? 'Đang xử lý…' : 'Kiểm tra' }}</button>
           <button class="btn" :disabled="!imp.text.trim() || busy || !imp.result || imp.result.applied || (imp.atomic && imp.result.failed > 0) || !(imp.result.created + imp.result.updated)" @click="doImport(false)">Nhập {{ imp.result ? imp.result.created + imp.result.updated : '' }} dòng hợp lệ</button>
-          <button class="btn btn-outline" @click="imp = null">Đóng</button></div>
-      </div>
-    </div>
+          <button class="btn btn-outline" @click="imp = null">Đóng</button></div></div></div>
 
-    <div v-if="form" class="modal-bg" @click.self="form = null">
-      <div class="modal">
-        <h3>{{ form.id ? 'Sửa sản phẩm #' + form.id : 'Thêm sản phẩm' }}</h3>
-        <div v-if="err" class="alert alert-error">{{ err }}</div>
-        <div class="form-grid" style="margin-top:12px">
+    <div v-if="form" class="modal-bg" @click.self="form = null"><div class="modal"><h3>{{ form.id ? 'Sửa sản phẩm #' + form.id : 'Thêm sản phẩm' }}</h3>
+        <div v-if="err" class="alert alert-error">{{ err }}</div><div class="form-grid" style="margin-top:12px">
           <div class="field" style="grid-column:span 2"><label>Tên sản phẩm *</label><input v-model="form.name" class="input" /></div>
           <div class="field"><label>SKU</label><input v-model="form.sku" class="input" placeholder="AR-..." /></div>
           <div class="field"><label>Thương hiệu</label><select v-model="form.brandId" class="input"><option v-for="b in catalog.brands" :key="b.id" :value="b.id">{{ b.name }}</option></select></div>
@@ -72,14 +52,11 @@
           <div class="field"><label>Giá bán (đ) *</label><input v-model.number="form.price" type="number" class="input" /></div>
           <div class="field"><label>Giá gốc (đ)</label><input v-model.number="form.oldPrice" type="number" class="input" /></div>
           <div class="field"><label>Tồn kho {{ vars.length ? '(tính từ biến thể)' : '' }}</label><input v-model.number="form.stock" type="number" class="input" :disabled="vars.length > 0" /></div>
-        </div>
-        <div class="field"><label>Mô tả</label><textarea v-model="form.description" rows="3" class="input" /></div>
+        </div><div class="field"><label>Mô tả</label><textarea v-model="form.description" rows="3" class="input" /></div>
         <div class="field"><label>Mô hình 3D (.glb) <span class="muted small">— trống: dùng mô hình minh hoạ</span></label><input v-model="form.model3d" class="input" placeholder="/models/car.glb hoặc https://…/xe.glb" /></div>
-        <div class="field"><label>Ảnh</label>
-          <div class="imgs">
+        <div class="field"><label>Ảnh</label><div class="imgs">
             <div v-for="(u, i) in form.images" :key="u + i" class="im"><img loading="lazy" decoding="async" :src="u" /><button title="Xoá" @click="form.images.splice(i, 1)">×</button><button v-if="i" class="l" title="Đặt làm ảnh chính" @click="form.images.unshift(form.images.splice(i, 1)[0])">★</button></div>
-            <label class="im add">{{ uploading ? '…' : '+ Tải ảnh' }}<input type="file" accept="image/*" multiple hidden @change="up" /></label>
-          </div>
+            <label class="im add">{{ uploading ? '…' : '+ Tải ảnh' }}<input type="file" accept="image/*" multiple hidden @change="up" /></label></div>
           <div class="row" style="gap:6px;margin-top:6px"><input v-model="imgUrl" class="input" style="flex:1" placeholder="hoặc dán URL ảnh" /><button class="btn btn-sm btn-outline" @click="imgUrl && form.images.push(imgUrl); imgUrl = ''">Thêm</button></div>
         </div>
         <div class="field"><div class="row between"><label>Biến thể (màu / phiên bản) — mỗi biến thể có giá & tồn kho riêng</label><button class="btn btn-sm btn-outline" @click="vars.push({ name: '', color: '#a87a3c', price: form.price, stock: 0, image: '' })">+ Biến thể</button></div>
@@ -87,18 +64,11 @@
             <tr v-for="(v, i) in vars" :key="i"><td><input v-model="v.name" class="input" /></td><td><input v-model="v.color" type="color" class="input clr" /></td>
               <td><input v-model.number="v.price" type="number" class="input" /></td><td><input v-model.number="v.oldPrice" type="number" class="input" /></td>
               <td><input v-model.number="v.stock" type="number" class="input" style="width:70px" /></td><td><input v-model="v.image" class="input" /></td>
-              <td><button class="btn btn-sm btn-danger" @click="vars.splice(i, 1)">×</button></td></tr></tbody></table>
-        </div>
-        <div class="field"><label>Thông số (mỗi dòng "Tên: Giá trị")</label><textarea v-model="form.specsText" rows="4" class="input" /></div>
-        <div class="row field">
-          <label class="check"><input v-model="form.isNew" type="checkbox" /> Hàng mới</label>
-          <label class="check"><input v-model="form.featured" type="checkbox" /> Nổi bật</label>
-          <label class="check"><input v-model="form.active" type="checkbox" /> Đang bán</label>
-        </div>
-        <div class="row"><button class="btn" @click="save">Lưu</button><button class="btn btn-outline" @click="form = null">Huỷ</button></div>
-      </div>
-    </div>
-  </div>
+              <td><button class="btn btn-sm btn-danger" @click="vars.splice(i, 1)">×</button></td></tr></tbody></table></div>
+        <div class="field"><label>Thông số (mỗi dòng "Tên: Giá trị")</label><textarea v-model="form.specsText" rows="4" class="input" /></div><div class="row field">
+          <label class="check"><input v-model="form.isNew" type="checkbox" /> Hàng mới</label><label class="check"><input v-model="form.featured" type="checkbox" /> Nổi bật</label>
+          <label class="check"><input v-model="form.active" type="checkbox" /> Đang bán</label></div>
+        <div class="row"><button class="btn" @click="save">Lưu</button><button class="btn btn-outline" @click="form = null">Huỷ</button></div></div></div></div>
 </template>
 
 <script setup>
@@ -161,11 +131,8 @@ onMounted(() => { loadCatalog(); load(); if (route.query.new) edit() })
 .bulk { position: sticky; top: 64px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 12px; background: #111; color: #fff; }
 .bulk .input { width: auto; padding: 6px 10px; } .bulk .num { width: 120px; } .bulk .btn-outline { color: #fff; border-color: #fff; background: transparent; }
 .ck { width: 36px; } .ck input { width: 17px; height: 17px; accent-color: var(--accent); } tr.picked { background: var(--bronze-soft); } .mono { font-family: ui-monospace, monospace; font-size: .8rem; }
-.thumbimg { width: 56px; height: 42px; object-fit: cover; border-radius: 8px; flex-shrink: 0; background: #f6f1ea; }
-.danger-text { color: var(--danger); }
-.low { color: var(--danger); font-weight: 700; } .off { opacity: .5; }
-.modal { max-width: 900px; }
-.imgs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumbimg { width: 56px; height: 42px; object-fit: cover; border-radius: 8px; flex-shrink: 0; background: #f6f1ea; } .danger-text { color: var(--danger); }
+.low { color: var(--danger); font-weight: 700; } .off { opacity: .5; } .modal { max-width: 900px; } .imgs { display: flex; flex-wrap: wrap; gap: 8px; }
 .im { position: relative; width: 90px; height: 70px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); } .im img { width: 100%; height: 100%; object-fit: cover; }
 .im button { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: none; background: rgba(255,255,255,.9); cursor: pointer; line-height: 1; padding: 0; }
 .im button.l { right: auto; left: 2px; color: var(--accent); }

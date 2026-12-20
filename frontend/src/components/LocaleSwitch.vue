@@ -1,7 +1,6 @@
 <template>
   <div class="ls" role="group" :aria-label="$t('Ngôn ngữ')">
-    <button v-for="l in ['vi', 'en']" :key="l" type="button" :class="{ on: locale === l }" :aria-pressed="locale === l" @click="setLocale(l)">{{ l.toUpperCase() }}</button>
-  </div>
+    <button v-for="l in ['vi', 'en']" :key="l" type="button" :class="{ on: locale === l }" :aria-pressed="locale === l" @click="setLocale(l)">{{ l.toUpperCase() }}</button></div>
 </template>
 <script setup>import { locale, setLocale } from '../i18n'</script>
 <style scoped>

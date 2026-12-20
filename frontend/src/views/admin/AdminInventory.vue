@@ -1,42 +1,19 @@
 <template>
-  <div>
-    <h1>Kho hàng</h1>
-    <div class="grid two">
-      <div class="card">
-        <h3>Điều chỉnh tồn kho</h3>
-        <div v-if="err" class="alert alert-error">{{ err }}</div>
-        <div v-if="ok" class="alert alert-success">{{ ok }}</div>
-        <div class="field"><label>Sản phẩm</label>
+  <div><h1>Kho hàng</h1><div class="grid two"><div class="card"><h3>Điều chỉnh tồn kho</h3><div v-if="err" class="alert alert-error">{{ err }}</div>
+        <div v-if="ok" class="alert alert-success">{{ ok }}</div><div class="field"><label>Sản phẩm</label>
           <select v-model="f.productId" class="input"><option v-for="p in products" :key="p.id" :value="p.id">{{ p.sku }} · {{ p.name }} (tồn {{ p.stock }})</option></select></div>
         <div v-if="vars.length" class="field"><label>Biến thể</label>
-          <select v-model="f.variantId" class="input"><option v-for="v in vars" :key="v.id" :value="v.id">{{ v.name }} (tồn {{ v.stock }})</option></select></div>
-        <div class="form-grid">
+          <select v-model="f.variantId" class="input"><option v-for="v in vars" :key="v.id" :value="v.id">{{ v.name }} (tồn {{ v.stock }})</option></select></div><div class="form-grid">
           <div class="field"><label>Số lượng (+ nhập / − xuất)</label><input v-model.number="f.delta" type="number" class="input" /></div>
           <div class="field"><label>Lý do</label><select v-model="f.reason" class="input"><option>Nhập hàng</option><option>Kiểm kê</option><option>Hàng lỗi / hỏng</option><option>Điều chỉnh kho</option></select></div>
-        </div>
-        <button class="btn" :disabled="!f.productId || !f.delta" @click="save">Lưu điều chỉnh</button>
-      </div>
-      <div class="card">
-        <h3>Sắp hết hàng (≤ 5)</h3>
-        <table class="table"><tbody>
+        </div><button class="btn" :disabled="!f.productId || !f.delta" @click="save">Lưu điều chỉnh</button></div><div class="card"><h3>Sắp hết hàng (≤ 5)</h3><table class="table"><tbody>
           <tr v-for="p in low" :key="p.id"><td>{{ p.name }}<div class="small muted">{{ p.sku }}</div></td>
-            <td><span :class="['badge', p.stock ? 'badge-PENDING' : 'badge-CANCELLED']">{{ p.stock }}</span></td>
-            <td><button class="btn btn-sm btn-outline" @click="pick(p)">Nhập</button></td></tr>
-          <tr v-if="!low.length"><td class="muted">Không có sản phẩm nào sắp hết.</td></tr>
-        </tbody></table>
-      </div>
-    </div>
-    <div class="card table-wrap" style="margin-top:24px">
-      <h3>Lịch sử xuất nhập</h3>
-      <table class="table">
-        <thead><tr><th>Thời gian</th><th>Sản phẩm</th><th>Thay đổi</th><th>Tồn sau</th><th>Lý do</th><th>Người thực hiện</th></tr></thead>
-        <tbody><tr v-for="m in moves" :key="m.id">
+            <td><span :class="['badge', p.stock ? 'badge-PENDING' : 'badge-CANCELLED']">{{ p.stock }}</span></td><td><button class="btn btn-sm btn-outline" @click="pick(p)">Nhập</button></td></tr>
+          <tr v-if="!low.length"><td class="muted">Không có sản phẩm nào sắp hết.</td></tr></tbody></table></div></div><div class="card table-wrap" style="margin-top:24px"><h3>Lịch sử xuất nhập</h3>
+      <table class="table"><thead><tr><th>Thời gian</th><th>Sản phẩm</th><th>Thay đổi</th><th>Tồn sau</th><th>Lý do</th><th>Người thực hiện</th></tr></thead><tbody><tr v-for="m in moves" :key="m.id">
           <td class="small">{{ dt(m.createdAt) }}</td><td>{{ m.productName }}</td>
           <td :style="{ color: m.delta > 0 ? 'var(--success, #2e7d32)' : 'var(--danger)', fontWeight: 700 }">{{ m.delta > 0 ? '+' : '' }}{{ m.delta }}</td>
-          <td>{{ m.after }}</td><td class="small">{{ m.reason }}</td><td class="small muted">{{ m.byUser }}</td></tr></tbody>
-      </table>
-    </div>
-  </div>
+          <td>{{ m.after }}</td><td class="small">{{ m.reason }}</td><td class="small muted">{{ m.byUser }}</td></tr></tbody></table></div></div>
 </template>
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'

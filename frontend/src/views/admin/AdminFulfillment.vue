@@ -1,40 +1,28 @@
 <template>
-  <div>
-    <div class="row between"><h1>Xuất kho &amp; giao vận</h1><button class="btn btn-sm btn-outline" @click="load">Làm mới</button></div>
+  <div><div class="row between"><h1>Xuất kho &amp; giao vận</h1><button class="btn btn-sm btn-outline" @click="load">Làm mới</button></div>
     <p class="muted small">Quy trình: <b>Nhặt hàng</b> (quét SKU hoặc đánh dấu) → <b>Đóng gói</b> (cân, hộp) → <b>Bàn giao</b> GHN/GHTK (báo giá, tạo vận đơn, đơn chuyển sang “Đang giao”).</p>
     <div class="tabs flat" style="margin:12px 0"><button v-for="(v, k) in STAGES" :key="k" :class="{ active: tab === k }" @click="tab = k">{{ v }} <small>({{ count(k) }})</small></button></div>
-    <div v-if="loading" class="sk" style="height:220px" />
-    <p v-else-if="err" class="alert alert-error">{{ err }} <button class="btn btn-sm btn-outline" @click="load">Thử lại</button></p>
-    <div v-else class="layout">
-      <div class="list">
-        <div v-if="!shown.length" class="empty">Không có đơn ở bước này.</div>
+    <div v-if="loading" class="sk" style="height:220px" /><p v-else-if="err" class="alert alert-error">{{ err }} <button class="btn btn-sm btn-outline" @click="load">Thử lại</button></p>
+    <div v-else class="layout"><div class="list"><div v-if="!shown.length" class="empty">Không có đơn ở bước này.</div>
         <button v-for="o in shown" :key="o.orderId" :class="['oc', { on: cur?.orderId === o.orderId }]" @click="pick(o)">
           <div class="row between"><b class="mono">{{ o.code }}</b><span :class="['badge', 'st-' + o.stage]">{{ STAGES[o.stage] || o.stage }}</span></div>
           <small>{{ o.buyerName }} · {{ o.city }}</small>
           <div class="bar"><i :style="{ width: (o.stage === 'NEW' ? 0 : ['PICKING'].includes(o.stage) ? o.pickProgress / 3 : o.stage === 'PICKED' ? 40 : o.stage === 'PACKED' ? 70 : 100) + '%' }" /></div>
           <small class="muted">{{ o.items.length }} dòng · ~{{ (o.estWeight / 1000).toFixed(1) }} kg<template v-if="o.cod"> · COD <span class="money">{{ vnd(o.cod) }}</span></template></small>
-        </button>
-      </div>
-      <div class="card panel">
-        <div v-if="!cur" class="empty">Chọn một đơn để xử lý</div>
-        <template v-else>
+        </button></div><div class="card panel"><div v-if="!cur" class="empty">Chọn một đơn để xử lý</div><template v-else>
           <div class="row between"><h3 class="mono">{{ cur.code }}</h3><router-link :to="`/admin/orders?q=${cur.code}`" class="small">Xem đơn →</router-link></div>
-          <p class="small">{{ cur.buyerName }} · {{ cur.phone }}<br />{{ cur.address }}</p>
-          <p v-if="cur.giftWrap" class="small gift">🎁 Gói quà</p>
+          <p class="small">{{ cur.buyerName }} · {{ cur.phone }}<br />{{ cur.address }}</p><p v-if="cur.giftWrap" class="small gift">🎁 Gói quà</p>
           <ol class="steps"><li v-for="(s, i) in ['Nhặt hàng', 'Đóng gói', 'Bàn giao']" :key="s" :class="{ done: stepIdx > i, now: stepIdx === i }">{{ s }}</li></ol>
 
           <button v-if="cur.stage === 'NEW'" class="btn" :disabled="busy" @click="act('start')">Bắt đầu nhặt hàng</button>
 
           <template v-if="['PICKING', 'PICKED'].includes(cur.stage)">
             <form class="row scan" @submit.prevent="scan"><input ref="scanIn" v-model.trim="sku" class="input grow mono" placeholder="Quét / nhập SKU rồi Enter" aria-label="Quét SKU" /><button class="btn btn-sm">Nhặt</button></form>
-            <ul class="items">
-              <li v-for="it in cur.items" :key="it.id" :class="{ ok: it.picked >= it.qty }">
+            <ul class="items"><li v-for="it in cur.items" :key="it.id" :class="{ ok: it.picked >= it.qty }">
                 <img :src="it.image" alt="" /><div class="grow"><b>{{ it.name }}</b><small>{{ it.variant }} · SKU <span class="mono">{{ it.sku || '—' }}</span></small></div>
                 <span class="q">{{ it.picked }}/{{ it.qty }}</span>
                 <button class="btn btn-sm btn-outline" :disabled="busy || it.picked >= it.qty" @click="act('pick', { itemId: it.id, qty: 1 })">+1</button>
-                <button class="btn btn-sm btn-outline" :disabled="busy || !it.picked" aria-label="Bỏ 1" @click="act('pick', { itemId: it.id, qty: -1 })">−</button>
-              </li>
-            </ul>
+                <button class="btn btn-sm btn-outline" :disabled="busy || !it.picked" aria-label="Bỏ 1" @click="act('pick', { itemId: it.id, qty: -1 })">−</button></li></ul>
           </template>
 
           <form v-if="cur.stage === 'PICKED'" class="pack" @submit.prevent="act('pack', pk)">
@@ -101,8 +89,7 @@ async function ship() { const [carrier, service] = sel.value.split('|'); await a
 onMounted(load)
 </script>
 <style scoped>
-.layout { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
-.list { display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 220px); overflow-y: auto; }
+.layout { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; } .list { display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 220px); overflow-y: auto; }
 .oc { text-align: left; background: var(--card); border: 1px solid var(--border); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; color: var(--text); font-family: inherit; cursor: pointer; }
 .oc.on { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .bar { height: 4px; background: var(--border); } .bar i { display: block; height: 100%; background: var(--accent); transition: width .3s ease-out; }

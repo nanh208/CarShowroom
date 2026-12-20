@@ -1,39 +1,25 @@
 <template>
-  <div class="container page">
-    <Breadcrumb :items="[{ label: 'Tài khoản', to: '/account' }, { label: 'Phần thưởng' }]" />
-    <div v-if="!r" class="rsk"><div class="sk" style="height:180px" /><div class="sk" style="height:260px" /></div>
-    <template v-else>
-      <section class="hero" v-reveal>
-        <div class="hl"><small>Hạng thành viên</small><h1>{{ r.tier || 'Đồng' }}</h1>
-          <p class="pts"><CountUp :value="r.points" /> <span>điểm</span></p>
+  <div class="container page"><Breadcrumb :items="[{ label: 'Tài khoản', to: '/account' }, { label: 'Phần thưởng' }]" />
+    <div v-if="!r" class="rsk"><div class="sk" style="height:180px" /><div class="sk" style="height:260px" /></div><template v-else><section class="hero" v-reveal>
+        <div class="hl"><small>Hạng thành viên</small><h1>{{ r.tier || 'Đồng' }}</h1><p class="pts"><CountUp :value="r.points" /> <span>điểm</span></p>
           <div v-if="r.nextTier" class="prog"><div class="bar"><i :style="{ width: pct + '%' }" /></div><small>Chi tiêu thêm <b class="money">{{ vnd(r.nextTier.need) }}</b> để lên hạng <b>{{ r.nextTier.name }}</b></small></div>
           <small v-else>Bạn đang ở hạng cao nhất 🎉</small></div>
         <div class="tiers" v-stagger><div v-for="t in r.tiers" :key="t.name" :class="['tier', { on: t.name === (r.tier || 'Đồng') }]"><b>{{ t.name }}</b><small>{{ t.min ? 'từ ' + short(t.min) : 'mặc định' }}</small><p>{{ t.perk }}</p></div></div>
       </section>
 
-      <div class="g2">
-        <section class="card" v-reveal>
-          <div class="row between"><h3>Điểm danh mỗi ngày</h3><span class="muted small">Chuỗi {{ r.streak }} ngày</span></div>
+      <div class="g2"><section class="card" v-reveal><div class="row between"><h3>Điểm danh mỗi ngày</h3><span class="muted small">Chuỗi {{ r.streak }} ngày</span></div>
           <ol class="days"><li v-for="(p, i) in r.checkinRewards" :key="i" :class="{ done: i < doneDays, today: i === doneDays && !r.checkedToday }"><small>Ngày {{ i + 1 }}</small><b>+{{ p }}</b></li></ol>
-          <button class="btn" :disabled="r.checkedToday || busy" @click="checkin">{{ r.checkedToday ? 'Đã điểm danh hôm nay ✓' : 'Điểm danh nhận điểm' }}</button>
-        </section>
+          <button class="btn" :disabled="r.checkedToday || busy" @click="checkin">{{ r.checkedToday ? 'Đã điểm danh hôm nay ✓' : 'Điểm danh nhận điểm' }}</button></section>
 
-        <section class="card spin" v-reveal:60>
-          <h3>Vòng quay may mắn</h3><p class="muted small">1 lượt miễn phí mỗi ngày</p>
-          <div class="wheelwrap"><span class="ptr" aria-hidden="true">▼</span>
+        <section class="card spin" v-reveal:60><h3>Vòng quay may mắn</h3><p class="muted small">1 lượt miễn phí mỗi ngày</p><div class="wheelwrap"><span class="ptr" aria-hidden="true">▼</span>
             <svg class="wheel" viewBox="-100 -100 200 200" :style="{ transform: `rotate(${rot}deg)`, transitionDuration: spinning ? '3.2s' : '0s' }" role="img" aria-label="Vòng quay">
               <g v-for="(lab, i) in r.spinPrizes" :key="i"><path :d="slice(i)" :fill="i % 2 ? '#111' : 'var(--primary)'" stroke="#fff" stroke-width="1" />
                 <text :transform="`rotate(${(i + .5) * seg - 90}) translate(58 0)`" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="9" font-weight="700">{{ lab.length > 12 ? lab.slice(0, 11) + '…' : lab }}</text></g>
               <circle r="16" fill="#fff" /><text text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="800">ARES</text></svg></div>
           <p v-if="prize" class="prize" aria-live="polite">🎉 {{ prize.label }}<span v-if="prize.code"> — mã <b class="money">{{ prize.code }}</b> (7 ngày)</span></p>
-          <button class="btn" :disabled="r.spunToday || spinning" @click="spin">{{ spinning ? 'Đang quay…' : r.spunToday ? 'Hẹn bạn ngày mai' : 'Quay ngay' }}</button>
-        </section>
-      </div>
+          <button class="btn" :disabled="r.spunToday || spinning" @click="spin">{{ spinning ? 'Đang quay…' : r.spunToday ? 'Hẹn bạn ngày mai' : 'Quay ngay' }}</button></section></div>
 
-      <div class="g2">
-        <section class="card" v-reveal>
-          <h3>Quà sinh nhật 🎂</h3>
-          <template v-if="!r.birthday">
+      <div class="g2"><section class="card" v-reveal><h3>Quà sinh nhật 🎂</h3><template v-if="!r.birthday">
             <p class="muted small">Lưu ngày sinh để nhận 200–300 điểm + mã giảm 15% trong tháng sinh nhật. Chỉ lưu được 1 lần.</p>
             <div class="row" style="gap:8px;flex-wrap:wrap"><input v-model="bd" type="date" class="input" style="width:auto" :max="today" aria-label="Ngày sinh" /><button class="btn btn-sm" :disabled="!bd || busy" @click="saveBd">Lưu ngày sinh</button></div>
           </template>
@@ -99,8 +85,7 @@ onMounted(load)
 .days { list-style: none; padding: 0; margin: 14px 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .days li { border: 1px solid var(--border); text-align: center; padding: 8px 2px; display: flex; flex-direction: column; } .days small { font-size: .62rem; color: var(--muted); } .days b { font-family: 'Oswald', sans-serif; }
 .days li.done { background: var(--primary); color: #fff; border-color: var(--primary); } .days li.done small { color: #fff; } .days li.today { border: 2px solid var(--primary); animation: pulse 1.6s ease-out infinite; }
-@keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(255,106,0,.18); } }
-.spin { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(255,106,0,.18); } } .spin { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .wheelwrap { position: relative; width: min(240px, 70vw); aspect-ratio: 1; margin: 8px 0; } .ptr { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); color: var(--danger); font-size: 1.4rem; z-index: 1; }
 .wheel { width: 100%; height: 100%; transition-property: transform; transition-timing-function: cubic-bezier(.15,.85,.25,1); }
 .prize { font-weight: 600; animation: pop .35s ease-out; } @keyframes pop { from { transform: scale(.8); opacity: 0; } }

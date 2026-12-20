@@ -1,35 +1,23 @@
 <template>
-  <div>
-    <div class="row between"><h1>Banner & lịch chạy</h1><button class="btn" @click="edit()">+ Thêm banner</button></div>
-    <div class="grid bgrid">
+  <div><div class="row between"><h1>Banner & lịch chạy</h1><button class="btn" @click="edit()">+ Thêm banner</button></div><div class="grid bgrid">
       <div v-for="b in list" :key="b.id" class="card bcard" :class="{ off: !b.active }">
         <div class="img"><img loading="lazy" decoding="async" :src="b.image" alt="" /><span class="pos">{{ b.position }} · #{{ b.sortOrder }}</span></div>
-        <div class="small muted">{{ b.kicker }}</div><b>{{ b.title }}</b><div class="small">{{ b.subtitle }}</div>
-        <div class="small muted">→ {{ b.link }}</div>
+        <div class="small muted">{{ b.kicker }}</div><b>{{ b.title }}</b><div class="small">{{ b.subtitle }}</div><div class="small muted">→ {{ b.link }}</div>
         <div class="small"><span :class="['badge', sched(b).b]">{{ sched(b).l }}</span> <span class="muted">{{ b.startAt ? dt(b.startAt) : '—' }} → {{ b.endAt ? dt(b.endAt) : 'không hạn' }}</span></div>
         <div class="row" style="gap:6px;margin-top:8px"><button class="btn btn-sm btn-outline" @click="edit(b)">Sửa</button><button class="btn btn-sm btn-danger" @click="remove(b)">Xoá</button></div>
-      </div>
-    </div>
-    <div v-if="form" class="modal-bg" @click.self="form = null">
-      <div class="modal">
-        <h3>{{ form.id ? 'Sửa banner' : 'Thêm banner' }}</h3>
-        <div v-if="err" class="alert alert-error">{{ err }}</div>
-        <div class="form-grid">
+      </div></div><div v-if="form" class="modal-bg" @click.self="form = null"><div class="modal"><h3>{{ form.id ? 'Sửa banner' : 'Thêm banner' }}</h3>
+        <div v-if="err" class="alert alert-error">{{ err }}</div><div class="form-grid">
           <div class="field"><label>Vị trí</label><select v-model="form.position" class="input"><option>HERO</option><option>PROMO</option></select></div>
           <div class="field"><label>Thứ tự</label><input v-model.number="form.sortOrder" type="number" class="input" /></div>
-          <div class="field"><label>Dòng nhỏ</label><input v-model="form.kicker" class="input" /></div>
-          <div class="field"><label>Tiêu đề</label><input v-model="form.title" class="input" /></div>
-        </div>
+          <div class="field"><label>Dòng nhỏ</label><input v-model="form.kicker" class="input" /></div><div class="field"><label>Tiêu đề</label><input v-model="form.title" class="input" /></div></div>
         <div class="field"><label>Mô tả</label><input v-model="form.subtitle" class="input" /></div>
         <div class="field"><label>Liên kết</label><input v-model="form.link" class="input" placeholder="/products?type=RC" /></div>
         <div class="field"><label>Ảnh</label><div class="row" style="gap:8px"><input v-model="form.image" class="input" style="flex:1" /><label class="btn btn-sm btn-outline">Tải lên<input type="file" accept="image/*" hidden @change="up" /></label></div></div>
         <img loading="lazy" decoding="async" v-if="form.image" :src="form.image" class="prev" />
         <div class="form-grid"><div class="field"><label>Bắt đầu chạy</label><input v-model="form.startAt" type="datetime-local" class="input" /></div><div class="field"><label>Kết thúc</label><input v-model="form.endAt" type="datetime-local" class="input" /></div></div>
         <label class="check"><input v-model="form.active" type="checkbox" /> Hiển thị</label>
-        <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn btn-outline" @click="form = null">Huỷ</button><button class="btn" @click="save">Lưu</button></div>
-      </div>
-    </div>
-  </div>
+        <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn btn-outline" @click="form = null">Huỷ</button><button class="btn" @click="save">Lưu</button></div></div>
+    </div></div>
 </template>
 <script setup>
 import { ref, onMounted } from 'vue'
@@ -45,8 +33,7 @@ const remove = async b => { if (confirm('Xoá banner?')) { await api.delete(`/ad
 onMounted(load)
 </script>
 <style scoped>
-.bgrid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
-.bcard { display: flex; flex-direction: column; gap: 4px; } .bcard.off { opacity: .5; }
+.bgrid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; } .bcard { display: flex; flex-direction: column; gap: 4px; } .bcard.off { opacity: .5; }
 .img { position: relative; aspect-ratio: 16/8; border-radius: 10px; overflow: hidden; margin-bottom: 8px; } .img img { width: 100%; height: 100%; object-fit: cover; }
 .pos { position: absolute; left: 8px; top: 8px; background: rgba(255,255,255,.9); font-size: .72rem; padding: 2px 8px; border-radius: 99px; }
 .prev { width: 100%; max-height: 160px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; }

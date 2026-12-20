@@ -1,27 +1,19 @@
 <template>
-  <div class="container page track-page">
-    <Breadcrumb :items="[{ label: 'Tra cứu đơn hàng' }]" />
-    <h1>Tra cứu đơn hàng</h1>
+  <div class="container page track-page"><Breadcrumb :items="[{ label: 'Tra cứu đơn hàng' }]" /><h1>Tra cứu đơn hàng</h1>
     <p class="muted">Nhập mã đơn (VD: TS2610…) để xem trạng thái — không cần đăng nhập.</p>
     <form class="row q" @submit.prevent="go"><input v-model.trim="code" class="input grow" placeholder="Mã đơn hàng" aria-label="Mã đơn hàng" autocapitalize="characters" /><button class="btn">Tra cứu</button></form>
-    <div v-if="err" class="alert alert-error">{{ err }}</div>
-    <div v-if="loading" class="spinner" />
-    <div v-else-if="o" class="card res">
+    <div v-if="err" class="alert alert-error">{{ err }}</div><div v-if="loading" class="spinner" /><div v-else-if="o" class="card res">
       <div class="row between"><div><h2>Đơn {{ o.code }}</h2><span class="muted small">Đặt {{ dt(o.createdAt) }} · {{ o.buyer }} · {{ o.city }}</span></div>
         <span :class="['badge', 'badge-' + o.status]">{{ ORDER_STATUS[o.status] }}</span></div>
-      <div class="road" aria-hidden="true"><div class="fill" :style="{ width: pct + '%' }" /><span class="car" :style="{ left: pct + '%' }">🚚</span></div>
-      <ol class="steps">
+      <div class="road" aria-hidden="true"><div class="fill" :style="{ width: pct + '%' }" /><span class="car" :style="{ left: pct + '%' }">🚚</span></div><ol class="steps">
         <li v-for="s in steps" :key="s.k" :class="{ done: o.timeline[s.k], now: cur === s.k }"><span class="dot" /><b>{{ s.l }}</b><small>{{ o.timeline[s.k] ? dt(o.timeline[s.k]) : '' }}</small></li>
       </ol>
       <div v-if="o.etaFrom && !['COMPLETED', 'CANCELLED'].includes(o.status)" class="eta">📦 Dự kiến giao <b>{{ dd(o.etaFrom) }}{{ o.etaTo !== o.etaFrom ? ' – ' + dd(o.etaTo) : '' }}</b> · {{ o.shippingMethod === 'EXPRESS' ? 'Hoả tốc' : 'Tiêu chuẩn' }}</div>
       <div v-if="carrier" class="carrier">
         <div class="row between"><b>{{ carrier.carrierName }} · vận đơn <span class="mono">{{ carrier.trackingNo }}</span></b><span v-if="carrier.delivered" class="badge badge-COMPLETED">Đã giao</span></div>
-        <ul v-stagger><li v-for="(e, i) in [...carrier.events].reverse()" :key="i" :class="{ last: i === 0 }"><small>{{ dt(e.at) }}</small><span>{{ e.text }}</span></li></ul>
-      </div>
+        <ul v-stagger><li v-for="(e, i) in [...carrier.events].reverse()" :key="i" :class="{ last: i === 0 }"><small>{{ dt(e.at) }}</small><span>{{ e.text }}</span></li></ul></div>
       <div class="items"><div v-for="(i, n) in o.items" :key="n" class="it"><img v-if="i.image" :src="i.image" alt="" /><span>{{ i.name }} × {{ i.qty }}</span></div></div>
-      <p class="small muted">Cần hỗ trợ? <router-link to="/support">Trung tâm trợ giúp</router-link> · Hotline 1900 6868</p>
-    </div>
-  </div>
+      <p class="small muted">Cần hỗ trợ? <router-link to="/support">Trung tâm trợ giúp</router-link> · Hotline 1900 6868</p></div></div>
 </template>
 <script setup>
 import { ref, computed, watch } from 'vue'
@@ -55,8 +47,7 @@ watch(() => route.params.code, c => { code.value = c || ''; load(c) }, { immedia
 .steps li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; color: var(--muted); font-size: .85rem; }
 .steps .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); }
 .steps li.done { color: var(--text); } .steps li.done .dot { background: var(--accent); border-color: var(--accent); } .steps li.now b { color: var(--accent); }
-.steps small { font-size: .7rem; color: var(--muted); }
-.eta { background: var(--bg-2); padding: 10px 12px; }
+.steps small { font-size: .7rem; color: var(--muted); } .eta { background: var(--bg-2); padding: 10px 12px; }
 .items { display: flex; flex-direction: column; gap: 8px; } .it { display: flex; gap: 10px; align-items: center; } .it img { width: 48px; height: 36px; object-fit: cover; }
 @media (max-width: 520px) { .steps { grid-template-columns: 1fr 1fr; row-gap: 14px; } }
 @media (prefers-reduced-motion: reduce) { .fill, .car { transition: none; } }

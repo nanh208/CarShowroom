@@ -1,26 +1,15 @@
 <template>
-  <div class="container page">
-    <h1 style="margin-bottom:20px">Thanh toán</h1>
+  <div class="container page"><h1 style="margin-bottom:20px">Thanh toán</h1>
     <div v-if="guest && cart.items.length" class="guestbar card"><span>🛈 Bạn đang đặt hàng <b>không cần tài khoản</b> (thanh toán khi nhận hàng). Hoá đơn gửi qua email.</span>
       <router-link :to="{ path: '/login', query: { redirect: '/checkout' } }" class="btn btn-sm btn-outline">Đăng nhập để tích điểm</router-link></div>
-    <div v-if="!cart.items.length" class="empty card">Giỏ hàng trống. <router-link to="/products">Mua sắm ngay →</router-link></div>
-    <div v-else class="layout">
-      <div>
-        <div class="card block">
-          <h3>1. Thông tin người nhận</h3>
-          <div v-if="addresses.length" class="addr-list">
-            <label v-for="a in addresses" :key="a.id" :class="['addr', { on: addrId === a.id }]">
-              <input v-model="addrId" type="radio" :value="a.id" @change="useAddr(a)" />
-              <div><b>{{ a.label || 'Địa chỉ' }}</b> <span v-if="a.isDefault" class="badge">Mặc định</span><br />
-                <span class="small">{{ a.receiverName }} · {{ a.phone }}</span><br /><span class="small muted">{{ fmtAddr(a) }}</span></div>
-            </label>
-            <label :class="['addr', { on: addrId === 0 }]"><input v-model="addrId" type="radio" :value="0" @change="f.shippingAddress = ''" /> <div>Nhập địa chỉ khác</div></label>
-          </div>
+    <div v-if="!cart.items.length" class="empty card">Giỏ hàng trống. <router-link to="/products">Mua sắm ngay →</router-link></div><div v-else class="layout"><div><div class="card block">
+          <h3>1. Thông tin người nhận</h3><div v-if="addresses.length" class="addr-list"><label v-for="a in addresses" :key="a.id" :class="['addr', { on: addrId === a.id }]">
+              <input v-model="addrId" type="radio" :value="a.id" @change="useAddr(a)" /><div><b>{{ a.label || 'Địa chỉ' }}</b> <span v-if="a.isDefault" class="badge">Mặc định</span><br />
+                <span class="small">{{ a.receiverName }} · {{ a.phone }}</span><br /><span class="small muted">{{ fmtAddr(a) }}</span></div></label>
+            <label :class="['addr', { on: addrId === 0 }]"><input v-model="addrId" type="radio" :value="0" @change="f.shippingAddress = ''" /> <div>Nhập địa chỉ khác</div></label></div>
           <template v-if="!addresses.length || addrId === 0">
-          <div class="form-grid">
-            <div class="field"><label>Họ và tên *</label><input v-model="f.buyerName" class="input" /></div>
-            <div class="field"><label>Số điện thoại *</label><input v-model="f.phone" class="input" /></div>
-          </div>
+          <div class="form-grid"><div class="field"><label>Họ và tên *</label><input v-model="f.buyerName" class="input" /></div>
+            <div class="field"><label>Số điện thoại *</label><input v-model="f.phone" class="input" /></div></div>
           <div class="field"><label>Email{{ guest ? ' *' : '' }}</label><input v-model="f.email" class="input" type="email" autocomplete="email" :placeholder="guest ? 'Nhận hoá đơn & theo dõi đơn' : ''" /></div>
           <AddressPicker v-model="addr" :cities="catalog.options.cities" />
           </template>
@@ -203,18 +192,12 @@ onMounted(async () => {
 
 <style scoped>
 .layout { display: grid; grid-template-columns: 1fr 380px; gap: 20px; align-items: start; }
-@media (max-width: 1023px) { .layout { grid-template-columns: 1fr; } .summary { position: static; } }
-.remember { margin-top: 12px; font-size: .88rem; }
-.mbar { display: none; }
+@media (max-width: 1023px) { .layout { grid-template-columns: 1fr; } .summary { position: static; } } .remember { margin-top: 12px; font-size: .88rem; } .mbar { display: none; }
 @media (max-width: 899px) {
-  .addr-list, .pay-grid { grid-template-columns: 1fr; }
-  .place { display: none; }
+  .addr-list, .pay-grid { grid-template-columns: 1fr; } .place { display: none; }
   .mbar { display: flex; position: fixed; left: 0; right: 0; bottom: var(--tabbar-h, 0px); z-index: 70; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: var(--surface); border-top: 2px solid var(--accent); box-shadow: 0 -8px 24px rgba(0,0,0,.08); }
-  .mbar small { display: block; color: var(--muted); font-size: .72rem; } .mbar b { font-size: 1.15rem; } .mbar .btn { flex: 0 0 auto; min-width: 140px; }
-  .layout { padding-bottom: 70px; }
-}
-.block { margin-bottom: 16px; } .block h3 { margin-bottom: 12px; }
-.addr-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .mbar small { display: block; color: var(--muted); font-size: .72rem; } .mbar b { font-size: 1.15rem; } .mbar .btn { flex: 0 0 auto; min-width: 140px; } .layout { padding-bottom: 70px; }
+} .block { margin-bottom: 16px; } .block h3 { margin-bottom: 12px; } .addr-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .addr { display: flex; gap: 10px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; } .addr.on { border-color: var(--bronze); background: var(--bronze-soft); }
 .pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pay { display: flex; gap: 10px; align-items: center; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; transition: .2s; }
@@ -230,7 +213,6 @@ onMounted(async () => {
 .ship-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pico.EXPRESS { background: var(--accent); color: #fff; }
 .guestbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; padding: 12px 16px; border-left: 4px solid var(--accent); }
 .extra summary { cursor: pointer; font-size: .86rem; font-weight: 600; padding: 4px 0; } .extra .promo { margin-top: 6px; }
-.auto { margin-left: 6px; font-size: .68rem; background: var(--success); color: #fff; padding: 1px 6px; border-radius: 4px; }
-.eta { background: var(--bg-2); padding: 8px 10px; border-radius: 8px; }
+.auto { margin-left: 6px; font-size: .68rem; background: var(--success); color: #fff; padding: 1px 6px; border-radius: 4px; } .eta { background: var(--bg-2); padding: 8px 10px; border-radius: 8px; }
 @media (max-width: 599px) { .addr-list, .pay-grid, .ship-grid { grid-template-columns: 1fr; } .remember { display: block; } }
 </style>

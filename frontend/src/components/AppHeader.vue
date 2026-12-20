@@ -1,84 +1,49 @@
 <template>
-  <header :class="['hdr', { dark: onDark, scrolled }]" @mouseleave="mega = ''">
-    <div class="wrap">
+  <header :class="['hdr', { dark: onDark, scrolled }]" @mouseleave="mega = ''"><div class="wrap">
       <button class="burger" type="button" :aria-label="$t('Mở menu')" :aria-expanded="navOpen" @click="navOpen = true"><i /><i /><i /></button>
-      <router-link to="/" class="logo" @mouseenter="mega = ''">
-        <img loading="lazy" decoding="async" src="/images/logo-mark.png" alt="" /><span><b>Ares</b> Toys</span>
-      </router-link>
-      <nav class="pill">
+      <router-link to="/" class="logo" @mouseenter="mega = ''"><img loading="lazy" decoding="async" src="/images/logo-mark.png" alt="" /><span><b>Ares</b> Toys</span></router-link><nav class="pill">
         <div v-if="theme === 'v2'" class="menu">
           <router-link :to="{ path: '/products', query: { type: 'MODEL,DISPLAY' } }" :class="{ on: isModel }" @mouseenter="mega = 'cars'">{{ $t('Xe mô hình') }}</router-link>
           <router-link :to="{ path: '/products', query: { type: 'RC' } }" :class="{ on: isRC }" @mouseenter="mega = ''">{{ $t('Xe RC') }}</router-link>
           <router-link :to="{ path: '/products', query: { grp: 'ACCESSORY' } }" :class="{ on: isAcc }" @mouseenter="mega = 'acc'">{{ $t('Phụ kiện') }}</router-link>
-          <router-link to="/support" active-class="on" @mouseenter="mega = ''">{{ $t('Hỗ trợ') }}</router-link>
-        </div>
-        <div v-else class="menu">
+          <router-link to="/support" active-class="on" @mouseenter="mega = ''">{{ $t('Hỗ trợ') }}</router-link></div><div v-else class="menu">
           <router-link to="/" exact-active-class="on" @mouseenter="mega = ''">{{ $t('Trang chủ') }}</router-link>
           <router-link to="/products" :class="{ on: isCars }" @mouseenter="mega = 'cars'">{{ $t('Danh mục xe') }}</router-link>
           <router-link :to="{ path: '/products', query: { grp: 'ACCESSORY' } }" :class="{ on: isAcc }" @mouseenter="mega = 'acc'">{{ $t('Phụ kiện') }}</router-link>
           <router-link to="/support" active-class="on" @mouseenter="mega = ''">{{ $t('Dịch vụ') }}</router-link>
           <router-link to="/faq" active-class="on" @mouseenter="mega = ''">{{ $t('Hỗ trợ') }}</router-link>
-          <router-link to="/about" active-class="on" @mouseenter="mega = ''">{{ $t('Về chúng tôi') }}</router-link>
-        </div>
-        <div class="tools" @mouseenter="mega = ''">
+          <router-link to="/about" active-class="on" @mouseenter="mega = ''">{{ $t('Về chúng tôi') }}</router-link></div><div class="tools" @mouseenter="mega = ''">
           <div class="search" :class="{ open: sOpen }">
             <button class="ib" :title="$t('Tìm kiếm')" @click="openSearch"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
             <input ref="sInput" v-model="q" :placeholder="$t('Tìm xe đồ chơi, hãng… (phím /)')" :aria-label="$t('Tìm kiếm')" @input="suggest" @blur="close" @keydown.enter.prevent="search" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.esc="sOpen = false" />
             <div v-if="sOpen && q.trim() && (sugg.length || searched)" class="sugg">
               <router-link v-for="(x, i) in sugg" :key="x.id" :to="`/products/${x.id}`" :class="['si', { hl: i === hl }]" @mousedown.prevent="go(x)">
                 <img loading="lazy" decoding="async" :src="x.image" alt="" /><div><b v-html="mark(x.name)" /><small>{{ x.brand }} · {{ vnd(x.price) }}</small></div></router-link>
-              <div v-if="!sugg.length" class="none">Không tìm thấy “{{ q }}”</div>
-              <button v-else class="all" @mousedown.prevent="search">{{ $t('Xem tất cả kết quả →') }}</button>
-            </div>
-          </div>
-          <LocaleSwitch class="hide-sm" /><CurrencySwitch class="hide-sm" />
-          <router-link to="/wishlist" class="ib wl" :title="$t('Yêu thích')">
+              <div v-if="!sugg.length" class="none">Không tìm thấy “{{ q }}”</div><button v-else class="all" @mousedown.prevent="search">{{ $t('Xem tất cả kết quả →') }}</button></div></div>
+          <LocaleSwitch class="hide-sm" /><CurrencySwitch class="hide-sm" /><router-link to="/wishlist" class="ib wl" :title="$t('Yêu thích')">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
-            <span v-if="prefs.wish.length" class="cnt">{{ prefs.wish.length }}</span></router-link>
-          <div v-if="auth.loggedIn" class="bellwrap">
+            <span v-if="prefs.wish.length" class="cnt">{{ prefs.wish.length }}</span></router-link><div v-if="auth.loggedIn" class="bellwrap">
             <button class="ib" :title="$t('Thông báo')" @click="toggleBell"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>
-              <span v-if="unread" class="cnt red">{{ unread }}</span></button>
-            <div v-if="bell" class="panel">
+              <span v-if="unread" class="cnt red">{{ unread }}</span></button><div v-if="bell" class="panel">
               <div class="ph"><b>{{ $t('Thông báo') }}</b><button v-if="notes.length" class="lnk" @click="readAll">{{ $t('Đánh dấu đã đọc') }}</button></div>
               <div v-if="!notes.length" class="none">{{ $t('Chưa có thông báo nào.') }}</div>
               <router-link v-for="n in notes" :key="n.id" :to="n.link || '/account'" :class="['ni', { unread: !n.read }]" @click="bell = false">
-                <span :class="['kind', n.kind]">{{ n.kind === 'ORDER' ? 'Đơn hàng' : 'Hệ thống' }}</span>
-                <b>{{ n.title }}</b><p>{{ n.body }}</p><small>{{ dt(n.createdAt) }}</small></router-link>
-              <router-link to="/notifications" class="all" @click="bell = false">{{ $t('Xem tất cả thông báo →') }}</router-link>
-            </div>
-          </div>
+                <span :class="['kind', n.kind]">{{ n.kind === 'ORDER' ? 'Đơn hàng' : 'Hệ thống' }}</span><b>{{ n.title }}</b><p>{{ n.body }}</p><small>{{ dt(n.createdAt) }}</small></router-link>
+              <router-link to="/notifications" class="all" @click="bell = false">{{ $t('Xem tất cả thông báo →') }}</router-link></div></div>
           <router-link id="cart-target" to="/cart" :class="['cartpill', { bump }]" aria-haspopup="dialog" @click.prevent="openCart">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>
-            <span><b class="cc">{{ cart.count }}</b><em> {{ $t('món') }}</em></span>
-          </router-link>
-          <div class="userwrap">
+            <span><b class="cc">{{ cart.count }}</b><em> {{ $t('món') }}</em></span></router-link><div class="userwrap">
             <router-link :to="auth.loggedIn ? '/account' : '/login'" class="avatar" :title="auth.loggedIn ? auth.user.fullName : 'Đăng nhập'">
               <template v-if="auth.loggedIn">{{ (auth.user.fullName || '?').split(' ').pop()[0] }}</template>
-              <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg>
-            </router-link>
-            <div v-if="auth.loggedIn" class="umenu">
-              <b>{{ auth.user.fullName }}</b><small>{{ auth.user.email }}</small>
-              <router-link to="/account">{{ $t('Tài khoản của tôi') }}</router-link>
-              <router-link v-if="auth.isStaff" to="/admin">{{ $t('Trang quản trị') }}</router-link>
-              <button @click="logout">{{ $t('Đăng xuất') }}</button>
-            </div>
-          </div>
-        </div>
-      </nav>
-    </div>
+              <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg></router-link>
+            <div v-if="auth.loggedIn" class="umenu"><b>{{ auth.user.fullName }}</b><small>{{ auth.user.email }}</small><router-link to="/account">{{ $t('Tài khoản của tôi') }}</router-link>
+              <router-link v-if="auth.isStaff" to="/admin">{{ $t('Trang quản trị') }}</router-link><button @click="logout">{{ $t('Đăng xuất') }}</button></div></div></div></nav></div>
 
-    <transition name="mega">
-      <div v-if="mega" class="mega" @mouseenter="mega = mega">
-        <div class="mega-in">
-          <div class="mtitle">{{ $t(megaData[mega].title) }}</div>
+    <transition name="mega"><div v-if="mega" class="mega" @mouseenter="mega = mega"><div class="mega-in"><div class="mtitle">{{ $t(megaData[mega].title) }}</div>
           <router-link v-for="t in megaData[mega].tiles" :key="t.label" :to="t.to" class="mtile" @click="mega = ''">
-            <img loading="lazy" decoding="async" :src="t.img" :alt="$t(t.label)" /><span>{{ $t(t.label) }}</span>
-          </router-link>
+            <img loading="lazy" decoding="async" :src="t.img" :alt="$t(t.label)" /><span>{{ $t(t.label) }}</span></router-link>
           <router-link :to="megaData[mega].all" class="mall" @click="mega = ''">{{ $t('Tất cả') }}<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></router-link>
-        </div>
-      </div>
-    </transition>
-  </header>
+        </div></div></transition></header>
 </template>
 
 <script setup>
@@ -147,35 +112,28 @@ const logout = () => { auth.logout(); router.push('/') }
 </script>
 
 <style scoped>
-@media (max-width: 860px) { .hide-sm { display: none; } }
-.hdr { position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding: 14px 0 0; pointer-events: none; transition: background .25s; }
+@media (max-width: 860px) { .hide-sm { display: none; } } .hdr { position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding: 14px 0 0; pointer-events: none; transition: background .25s; }
 .hdr.scrolled:not(.dark) { background: linear-gradient(#fff 70%, rgba(255,255,255,0)); }
 .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 16px; pointer-events: auto; }
 .logo { display: flex; align-items: center; gap: 6px; flex-shrink: 0; color: #4a4a4f; font-family: var(--head); font-size: 1.05rem; transition: color .25s; }
-.logo img { height: 34px; } .logo b { color: var(--bronze); font-weight: 700; }
-.dark .logo { color: #fff; } .dark .logo b { color: #e0b878; }
+.logo img { height: 34px; } .logo b { color: var(--bronze); font-weight: 700; } .dark .logo { color: #fff; } .dark .logo b { color: #e0b878; }
 .pill { flex: 1; display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 6px 0 10px; border-radius: 10px; background: var(--bronze); box-shadow: 0 10px 24px -10px rgba(111,79,34,.55); }
 .menu { display: flex; align-items: center; height: 100%; }
 .menu a { position: relative; color: #fff; font-weight: 500; font-size: .88rem; padding: 0 14px; height: 100%; display: flex; align-items: center; white-space: nowrap; opacity: .92; }
-.menu a:hover { opacity: 1; background: rgba(0,0,0,.08); color: #fff; }
-.menu a.on { opacity: 1; font-weight: 700; }
+.menu a:hover { opacity: 1; background: rgba(0,0,0,.08); color: #fff; } .menu a.on { opacity: 1; font-weight: 700; }
 .menu a.on::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 6px; height: 2px; border-radius: 2px; background: #f7d9a8; }
 .tools { display: flex; align-items: center; gap: 6px; }
 .ib { position: relative; width: 32px; height: 32px; border-radius: 7px; border: none; background: rgba(0,0,0,.18); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .ib:hover { background: rgba(0,0,0,.3); color: #fff; }
 .cnt { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; border-radius: 8px; background: #fff; color: var(--bronze-3); font-size: .62rem; font-weight: 800; display: flex; align-items: center; justify-content: center; padding: 0 3px; }
-.cnt.red { background: var(--danger); color: #fff; }
-.search { position: relative; display: flex; align-items: center; }
+.cnt.red { background: var(--danger); color: #fff; } .search { position: relative; display: flex; align-items: center; }
 .search input { width: 0; padding: 0; border: none; outline: none; background: rgba(0,0,0,.18); color: #fff; height: 32px; border-radius: 0 7px 7px 0; font: inherit; font-size: .85rem; transition: width .25s, padding .25s; }
-.search input::placeholder { color: rgba(255,255,255,.75); }
-.search.open .ib { border-radius: 7px 0 0 7px; } .search.open input { width: 170px; padding: 0 10px 0 2px; }
+.search input::placeholder { color: rgba(255,255,255,.75); } .search.open .ib { border-radius: 7px 0 0 7px; } .search.open input { width: 170px; padding: 0 10px 0 2px; }
 .cartpill { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 7px; background: rgba(0,0,0,.18); color: #fff; font-size: .82rem; font-weight: 600; }
-.cartpill:hover { background: rgba(0,0,0,.3); color: #fff; }
-.userwrap { position: relative; }
+.cartpill:hover { background: rgba(0,0,0,.3); color: #fff; } .userwrap { position: relative; }
 .avatar { width: 32px; height: 32px; border-radius: 50%; background: #f4ebdd; color: var(--bronze-3); display: flex; align-items: center; justify-content: center; font-weight: 800; margin-left: 4px; }
 .umenu { display: none; position: absolute; right: 0; top: 40px; width: 230px; background: #fff; border-radius: 10px; box-shadow: 0 20px 40px -12px rgba(0,0,0,.3); padding: 12px; border: 1px solid var(--border); }
-.userwrap:hover .umenu { display: flex; flex-direction: column; }
-.umenu::before { content: ''; position: absolute; top: -10px; left: 0; right: 0; height: 10px; }
+.userwrap:hover .umenu { display: flex; flex-direction: column; } .umenu::before { content: ''; position: absolute; top: -10px; left: 0; right: 0; height: 10px; }
 .umenu b { font-size: .92rem; } .umenu small { color: var(--muted); margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 .umenu a, .umenu button { padding: 8px; border-radius: 6px; color: var(--text); font: 500 .88rem inherit; font-family: inherit; background: none; border: none; text-align: left; cursor: pointer; }
 .umenu a:hover, .umenu button:hover { background: var(--bg-2); }
@@ -183,24 +141,18 @@ const logout = () => { auth.logout(); router.push('/') }
 .mega { pointer-events: auto; max-width: 1180px; margin: 8px auto 0; padding: 0 24px; }
 .mega-in { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr .45fr; gap: 10px; padding: 10px; border-radius: 12px; background: var(--bronze); box-shadow: 0 24px 48px -16px rgba(0,0,0,.45); }
 .mtitle { display: flex; align-items: center; padding-left: 14px; color: #fff; font-family: var(--head); font-size: 1.3rem; }
-.mtile { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 1.1; background: #eee; }
-.mtile img { width: 100%; height: 100%; object-fit: cover; } 
+.mtile { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 1.1; background: #eee; } .mtile img { width: 100%; height: 100%; object-fit: cover; }
 .mtile span { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px 10px 8px; background: linear-gradient(transparent, rgba(0,0,0,.6)); color: #fff; font-family: var(--head); font-weight: 600; }
 .mall { border-radius: 8px; background: var(--bronze-3); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-family: var(--head); font-weight: 600; }
-.mall:hover { background: #5a3f19; color: #fff; }
-.mega-enter-active, .mega-leave-active { transition: .18s; } .mega-enter-from, .mega-leave-to { opacity: 0; transform: translateY(-6px); }
+.mall:hover { background: #5a3f19; color: #fff; } .mega-enter-active, .mega-leave-active { transition: .18s; } .mega-enter-from, .mega-leave-to { opacity: 0; transform: translateY(-6px); }
 /* gợi ý tìm kiếm & thông báo */
 .sugg, .panel { position: absolute; top: 42px; right: 0; width: 380px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 24px 48px -12px rgba(0,0,0,.3); z-index: 70; }
-.sugg { padding: 8px; }
-.si { display: flex; gap: 12px; align-items: center; padding: 8px; border-radius: 8px; color: var(--text); }
-.si:hover, .si.hl { background: var(--bg-2); color: var(--text); }
+.sugg { padding: 8px; } .si { display: flex; gap: 12px; align-items: center; padding: 8px; border-radius: 8px; color: var(--text); } .si:hover, .si.hl { background: var(--bg-2); color: var(--text); }
 .si img { width: 72px; height: 45px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
-.si b { display: block; font-size: .9rem; font-weight: 600; } .si small { color: var(--muted); font-size: .8rem; }
-.si :deep(mark) { background: none; color: var(--bronze); font-weight: 800; }
+.si b { display: block; font-size: .9rem; font-weight: 600; } .si small { color: var(--muted); font-size: .8rem; } .si :deep(mark) { background: none; color: var(--bronze); font-weight: 800; }
 .none { padding: 16px; color: var(--muted); font-size: .9rem; }
 .all { width: 100%; background: none; border: none; border-top: 1px solid var(--border); color: var(--bronze); padding: 12px; margin-top: 4px; cursor: pointer; font: 600 .85rem inherit; font-family: inherit; }
-.bellwrap { position: relative; }
-.panel { right: -110px; max-height: 480px; overflow-y: auto; }
+.bellwrap { position: relative; } .panel { right: -110px; max-height: 480px; overflow-y: auto; }
 .ph { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: #fff; }
 .lnk { background: none; border: none; color: var(--bronze); font: 600 .8rem inherit; font-family: inherit; cursor: pointer; }
 .ni { display: block; padding: 14px 18px; border-bottom: 1px solid var(--border); color: var(--text); }
@@ -208,20 +160,15 @@ const logout = () => { auth.logout(); router.push('/') }
 .ni b { display: block; font-size: .9rem; margin: 4px 0 2px; } .ni p { color: var(--text-2); font-size: .84rem; } .ni small { color: var(--muted); font-size: .74rem; }
 .kind { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--bronze); }
 .burger { display: none; width: 44px; height: 44px; margin-left: -10px; border: none; background: none; cursor: pointer; flex-direction: column; justify-content: center; align-items: center; gap: 5px; color: inherit; }
-.burger i { display: block; width: 22px; height: 2px; background: currentColor; }
-.cartpill em { font-style: normal; }
+.burger i { display: block; width: 22px; height: 2px; background: currentColor; } .cartpill em { font-style: normal; }
 .a11ywrap { position: relative; } .aa { font: 700 .78rem/1 inherit; font-family: inherit; }
 .a11ypop { position: absolute; right: 0; top: 42px; z-index: 80; padding: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 48px -12px rgba(0,0,0,.3); }
 @media (max-width: 1100px) { .menu a { padding: 0 9px; font-size: .82rem; } }
 @media (max-width: 899px) {
-  .burger { display: flex; } .hdr .menu, .tsw, .a11ywrap, .wl, .userwrap { display: none !important; }
-  .wrap { padding: 0 14px; gap: 8px; } .pill { justify-content: flex-end; }
+  .burger { display: flex; } .hdr .menu, .tsw, .a11ywrap, .wl, .userwrap { display: none !important; } .wrap { padding: 0 14px; gap: 8px; } .pill { justify-content: flex-end; }
   .cartpill { padding: 0 10px; } .cartpill em { display: none; }
   .search.open input { position: fixed; left: 8px; right: 8px; top: 60px; width: auto !important; height: 46px; z-index: 90; border: 1.5px solid currentColor; }
-  .sugg { position: fixed; left: 8px; right: 8px; top: 110px; width: auto; max-height: 60vh; overflow-y: auto; }
-  .panel { position: fixed; left: 8px; right: 8px; top: 60px; width: auto; }
-}
-.cartpill.bump { animation: bump .22s ease-out; }
-@keyframes bump { 50% { transform: scale(1.08); } }
-.panel .all { display: block; text-align: center; padding: 10px; font-weight: 600; font-size: .84rem; border-top: 1px solid var(--border); }
+  .sugg { position: fixed; left: 8px; right: 8px; top: 110px; width: auto; max-height: 60vh; overflow-y: auto; } .panel { position: fixed; left: 8px; right: 8px; top: 60px; width: auto; }
+} .cartpill.bump { animation: bump .22s ease-out; }
+@keyframes bump { 50% { transform: scale(1.08); } } .panel .all { display: block; text-align: center; padding: 10px; font-weight: 600; font-size: .84rem; border-top: 1px solid var(--border); }
 </style>

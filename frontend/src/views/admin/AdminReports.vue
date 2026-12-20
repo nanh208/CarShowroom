@@ -1,15 +1,8 @@
 <template>
-  <div>
-    <h1>Báo cáo & xuất CSV</h1>
-    <p class="muted">File CSV UTF-8 (mở trực tiếp bằng Excel). Chỉ tài khoản ADMIN được xuất báo cáo.</p>
-    <div class="grid rgrid">
-      <div v-for="r in reports" :key="r.kind" class="card rep">
-        <div class="ico">{{ r.icon }}</div><b>{{ r.title }}</b><div class="small muted">{{ r.desc }}</div>
-        <button class="btn btn-sm" :disabled="busy === r.kind" @click="dl(r.kind)">{{ busy === r.kind ? 'Đang xuất…' : '⬇ Tải CSV' }}</button>
-      </div>
-    </div>
-    <div v-if="err" class="alert alert-error" style="margin-top:16px">{{ err }}</div>
-  </div>
+  <div><h1>Báo cáo & xuất CSV</h1><p class="muted">File CSV UTF-8 (mở trực tiếp bằng Excel). Chỉ tài khoản ADMIN được xuất báo cáo.</p><div class="grid rgrid">
+      <div v-for="r in reports" :key="r.kind" class="card rep"><div class="ico">{{ r.icon }}</div><b>{{ r.title }}</b><div class="small muted">{{ r.desc }}</div>
+        <button class="btn btn-sm" :disabled="busy === r.kind" @click="dl(r.kind)">{{ busy === r.kind ? 'Đang xuất…' : '⬇ Tải CSV' }}</button></div></div>
+    <div v-if="err" class="alert alert-error" style="margin-top:16px">{{ err }}</div></div>
 </template>
 <script setup>
 import { ref } from 'vue'
@@ -29,6 +22,5 @@ const dl = async kind => {
 }
 </script>
 <style scoped>
-.rgrid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
-.rep { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; } .ico { font-size: 2rem; }
+.rgrid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; } .rep { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; } .ico { font-size: 2rem; }
 </style>

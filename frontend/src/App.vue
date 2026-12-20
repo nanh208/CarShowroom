@@ -1,7 +1,5 @@
 <template>
-  <transition name="fade"><div v-if="!online" class="offline-bar" role="status">{{ $t('Bạn đang ngoại tuyến — đang hiển thị dữ liệu đã lưu.') }}</div></transition>
-  <SiteBackground />
-  <RoadProgress />
+  <transition name="fade"><div v-if="!online" class="offline-bar" role="status">{{ $t('Bạn đang ngoại tuyến — đang hiển thị dữ liệu đã lưu.') }}</div></transition><SiteBackground /><RoadProgress />
   <template v-if="$route.meta.bare || $route.path.startsWith('/admin')">
     <router-view />
   </template>

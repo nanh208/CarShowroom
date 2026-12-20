@@ -1,7 +1,6 @@
 <template>
   <button class="theme-switch" type="button" :aria-label="`Đổi giao diện (đang dùng ${theme === 'v2' ? '2.0' : 'Cổ điển'})`" :title="'Giao diện: ' + (theme === 'v2' ? '2.0' : 'Cổ điển') + ' — bấm để đổi'" @click="toggleTheme">
-    <span :class="{ on: theme === 'v2' }">2.0</span><span :class="{ on: theme === 'v1' }">1.0</span>
-  </button>
+    <span :class="{ on: theme === 'v2' }">2.0</span><span :class="{ on: theme === 'v1' }">1.0</span></button>
 </template>
 <script setup>
 import { theme, toggleTheme } from '../stores/theme'

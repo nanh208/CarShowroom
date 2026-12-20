@@ -1,21 +1,13 @@
 <template>
-  <div class="paypage" :class="o?.paymentMethod">
-    <div v-if="!o" class="spinner" />
-    <div v-else-if="redirecting" class="gw"><div class="gb"><div class="spinner" /><p>Đang chuyển sang cổng {{ o.paymentMethod === 'MOMO' ? 'MoMo' : 'VNPAY' }}…</p></div></div>
-    <div v-else class="gw">
-      <div class="gh"><b>{{ o.paymentMethod === 'MOMO' ? 'MoMo' : 'VNPAY' }}</b><span>Cổng thanh toán giả lập · Sandbox</span></div>
-      <div class="gb">
+  <div class="paypage" :class="o?.paymentMethod"><div v-if="!o" class="spinner" />
+    <div v-else-if="redirecting" class="gw"><div class="gb"><div class="spinner" /><p>Đang chuyển sang cổng {{ o.paymentMethod === 'MOMO' ? 'MoMo' : 'VNPAY' }}…</p></div></div><div v-else class="gw">
+      <div class="gh"><b>{{ o.paymentMethod === 'MOMO' ? 'MoMo' : 'VNPAY' }}</b><span>Cổng thanh toán giả lập · Sandbox</span></div><div class="gb">
         <div class="qr"><svg viewBox="0 0 29 29" width="180" height="180"><rect width="29" height="29" fill="#fff"/><path :d="qrPath" fill="#111"/></svg><small>Quét mã bằng app {{ o.paymentMethod === 'MOMO' ? 'MoMo' : 'ngân hàng / VNPay' }}</small></div>
-        <div class="info">
-          <p>Nhà cung cấp<br /><b>ARES Toys</b></p><p>Mã đơn hàng<br /><b>{{ o.code }}</b></p>
-          <p>Số tiền<br /><b class="amt">{{ vnd(tx?.amount ?? (o.total - o.paidAmount)) }}</b></p>
+        <div class="info"><p>Nhà cung cấp<br /><b>ARES Toys</b></p><p>Mã đơn hàng<br /><b>{{ o.code }}</b></p><p>Số tiền<br /><b class="amt">{{ vnd(tx?.amount ?? (o.total - o.paidAmount)) }}</b></p>
           <p v-if="tx" class="small">Mã giao dịch <b class="mono">{{ tx.txnRef }}</b><br />Hết hạn sau <b :class="{ late: left < 60 }">{{ mmss }}</b></p>
-          <p v-if="err" class="alert alert-error small">{{ err }}</p>
-          <div v-if="tx && banks.length > 1" class="banks" role="radiogroup" aria-label="Chọn ngân hàng">
-            <label v-for="b in banks" :key="b" :class="{ on: bank === b }"><input v-model="bank" type="radio" :value="b" />{{ BANKS[b] || b }}</label>
-          </div>
-          <p class="muted small">Môi trường sandbox — không có giao dịch thật. Tham số được ký HMAC-SHA512 như VNPay.</p>
-          <Speedometer v-if="busy" class="spd-pay" label="Đang xử lý thanh toán…" />
+          <p v-if="err" class="alert alert-error small">{{ err }}</p><div v-if="tx && banks.length > 1" class="banks" role="radiogroup" aria-label="Chọn ngân hàng">
+            <label v-for="b in banks" :key="b" :class="{ on: bank === b }"><input v-model="bank" type="radio" :value="b" />{{ BANKS[b] || b }}</label></div>
+          <p class="muted small">Môi trường sandbox — không có giao dịch thật. Tham số được ký HMAC-SHA512 như VNPay.</p><Speedometer v-if="busy" class="spd-pay" label="Đang xử lý thanh toán…" />
           <template v-else-if="tx">
             <button class="btn btn-block" :disabled="left <= 0" @click="finish('success')">Xác nhận thanh toán</button>
             <button class="link-btn" :disabled="left <= 0" @click="finish('insufficient')">Mô phỏng lỗi: không đủ số dư</button>
@@ -81,12 +73,9 @@ async function finish(result) {
 .paypage.MOMO { background: linear-gradient(135deg, #fde2f1, #f7f7f7); } .paypage.VNPAY { background: linear-gradient(135deg, #dbeafe, #f7f7f7); }
 .gw { width: min(720px, 100%); background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px -20px rgba(0,0,0,.3); }
 .gh { padding: 16px 22px; color: #fff; display: flex; justify-content: space-between; align-items: center; background: #005baa; } .MOMO .gh { background: #a50064; }
-.gh b { font-size: 1.4rem; } .gh span { font-size: .8rem; opacity: .85; }
-.gb { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 24px; }
+.gh b { font-size: 1.4rem; } .gh span { font-size: .8rem; opacity: .85; } .gb { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 24px; }
 .qr { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; border: 1px solid #eee; border-radius: 12px; } .qr small { color: #777; }
 .info p { margin-bottom: 10px; color: #666; font-size: .88rem; } .info b { color: #111; font-size: 1rem; } .amt { font-size: 1.5rem !important; color: #a50064 !important; }
-.VNPAY .amt { color: #005baa !important; }
-.cancel { display: block; text-align: center; margin-top: 10px; font-size: .85rem; color: #777; }
-@media (max-width: 600px) { .gb { grid-template-columns: 1fr; } }
-.spd-pay { display: flex; margin: 6px auto; }
+.VNPAY .amt { color: #005baa !important; } .cancel { display: block; text-align: center; margin-top: 10px; font-size: .85rem; color: #777; }
+@media (max-width: 600px) { .gb { grid-template-columns: 1fr; } } .spd-pay { display: flex; margin: 6px auto; }
 </style>

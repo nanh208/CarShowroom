@@ -1,60 +1,27 @@
 <template>
-  <div class="v2home">
-    <section class="v2hero">
-      <div class="hpanel" aria-hidden="true"><i class="hstripe" /><span class="series">Collector series<b>{{ year }}</b></span></div>
-      <div class="v2wrap grid">
-        <div class="copy">
-          <span class="kick">Ares Toys</span>
-          <h1><span>{{ $t('Nhỏ tỉ lệ.') }}</span><span class="or">{{ $t('Lớn đam mê.') }}</span></h1>
-          <p>{{ $t('Thế giới xe mô hình và RC chính hãng dành cho những người thật sự đam mê.') }}</p>
-          <div class="cta">
+  <div class="v2home"><section class="v2hero"><div class="hpanel" aria-hidden="true"><i class="hstripe" /><span class="series">Collector series<b>{{ year }}</b></span></div><div class="v2wrap grid">
+        <div class="copy"><span class="kick">Ares Toys</span><h1><span>{{ $t('Nhỏ tỉ lệ.') }}</span><span class="or">{{ $t('Lớn đam mê.') }}</span></h1>
+          <p>{{ $t('Thế giới xe mô hình và RC chính hãng dành cho những người thật sự đam mê.') }}</p><div class="cta">
             <router-link to="/products" class="btn v2-black">{{ $t('Khám phá bộ sưu tập') }} <b aria-hidden="true">›</b></router-link>
-            <router-link :to="{ path: '/products', query: { sort: 'newest' } }" class="btn btn-outline">{{ $t('Xem xe mới về') }} <b aria-hidden="true">›</b></router-link>
-          </div>
-          <dl class="stats">
-            <div><dt><CountUp :value="statProducts" />+</dt><dd>{{ $t('mẫu chính hãng') }}</dd></div>
-            <div><dt><CountUp :value="statBrands" /></dt><dd>{{ $t('thương hiệu') }}</dd></div>
-            <div><dt>{{ statRating }}★</dt><dd>{{ $t('đánh giá trung bình') }}</dd></div>
-          </dl>
-        </div>
-        <div class="stage">
-          <i class="speed" aria-hidden="true"><b /><b /><b /><b /></i>
-          <span class="tag-top" aria-hidden="true">Diecast cars<br />RC models<br />for collectors</span>
-          <div class="big" aria-hidden="true">{{ hero.scale }}</div>
+            <router-link :to="{ path: '/products', query: { sort: 'newest' } }" class="btn btn-outline">{{ $t('Xem xe mới về') }} <b aria-hidden="true">›</b></router-link></div><dl class="stats">
+            <div><dt><CountUp :value="statProducts" />+</dt><dd>{{ $t('mẫu chính hãng') }}</dd></div><div><dt><CountUp :value="statBrands" /></dt><dd>{{ $t('thương hiệu') }}</dd></div>
+            <div><dt>{{ statRating }}★</dt><dd>{{ $t('đánh giá trung bình') }}</dd></div></dl></div><div class="stage"><i class="speed" aria-hidden="true"><b /><b /><b /><b /></i>
+          <span class="tag-top" aria-hidden="true">Diecast cars<br />RC models<br />for collectors</span><div class="big" aria-hidden="true">{{ hero.scale }}</div>
           <router-link :to="hero.link" class="car" :aria-label="hero.name"><img src="/images/toys/cut/hw-racer.webp" width="1600" height="990" alt="" fetchpriority="high" /></router-link>
           <router-link :to="hero.link" class="note"><b>{{ hero.name }}</b><span>{{ hero.scale }} scale · {{ hero.brand }}</span><span class="pr money">{{ vnd(hero.price) }}</span></router-link>
-          <div class="script" aria-hidden="true">Small scale · Big passion</div>
-        </div>
-      </div>
-    </section>
+          <div class="script" aria-hidden="true">Small scale · Big passion</div></div></div></section>
 
-    <div class="ticker">
-      <div class="v2wrap tk">
-        <span class="flow">Diecast · RC · Limited edition · Ares Toys</span><i class="checker sm" aria-hidden="true" />
-        <ul class="badges">
+    <div class="ticker"><div class="v2wrap tk"><span class="flow">Diecast · RC · Limited edition · Ares Toys</span><i class="checker sm" aria-hidden="true" /><ul class="badges">
           <li v-for="b in badges" :key="b[1]"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" v-html="b[0]" />{{ b[1] }}</li>
-        </ul>
-      </div>
-    </div>
+        </ul></div></div>
 
-    <section class="v2wrap pick">
-      <div class="pick-copy">
-        <span class="kick">{{ $t('Bộ sưu tập nổi bật') }}</span>
-        <h2><span>{{ $t('Chọn gu.') }}</span><span class="or">{{ $t('Chọn xe.') }}</span></h2>
-        <p>{{ $t('Từ những huyền thoại thu nhỏ đến mẫu RC mạnh mẽ và phụ kiện cao cấp — tất cả dành cho nhà sưu tầm như bạn.') }}</p>
-        <i class="checker" aria-hidden="true" />
-      </div>
-      <div class="cards" v-stagger>
-        <router-link v-for="(c, i) in cards" :key="c.title" :to="c.to" class="ccard">
-          <img :src="c.img" alt="" loading="lazy" decoding="async" />
+    <section class="v2wrap pick"><div class="pick-copy"><span class="kick">{{ $t('Bộ sưu tập nổi bật') }}</span><h2><span>{{ $t('Chọn gu.') }}</span><span class="or">{{ $t('Chọn xe.') }}</span></h2>
+        <p>{{ $t('Từ những huyền thoại thu nhỏ đến mẫu RC mạnh mẽ và phụ kiện cao cấp — tất cả dành cho nhà sưu tầm như bạn.') }}</p><i class="checker" aria-hidden="true" /></div>
+      <div class="cards" v-stagger><router-link v-for="(c, i) in cards" :key="c.title" :to="c.to" class="ccard"><img :src="c.img" alt="" loading="lazy" decoding="async" />
           <b class="num">0{{ i + 1 }}</b><span class="arr" aria-hidden="true">→</span>
           <div class="cc-bot"><h3>{{ c.title }}</h3><small class="sub">{{ c.sub }}</small><small v-if="c.name" class="nm">{{ c.name }}</small><b v-if="c.price" class="money">{{ vnd(c.price) }}</b></div>
-        </router-link>
-        <router-link to="/promotions" class="deal">
-          <b>Deal</b><strong>-{{ deal }}%</strong><small>{{ $t('Phụ kiện chính hãng') }}</small><span class="arr" aria-hidden="true">→</span>
-        </router-link>
-      </div>
-    </section>
+        </router-link><router-link to="/promotions" class="deal"><b>Deal</b><strong>-{{ deal }}%</strong><small>{{ $t('Phụ kiện chính hãng') }}</small><span class="arr" aria-hidden="true">→</span>
+        </router-link></div></section>
 
   </div>
 </template>
@@ -103,11 +70,9 @@ const badges = [
 
 /* Chuyển động vào trang: nhẹ, nhanh, 1 lần — tắt khi reduced-motion */
 @media (prefers-reduced-motion: no-preference) {
-  .kick, .copy p, .cta, .stats { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
-  .copy p { animation-delay: .22s; } .cta { animation-delay: .3s; } .stats { animation-delay: .38s; }
+  .kick, .copy p, .cta, .stats { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; } .copy p { animation-delay: .22s; } .cta { animation-delay: .3s; } .stats { animation-delay: .38s; }
   .copy h1 > span { display: block; animation: rise .55s cubic-bezier(.2,.8,.2,1) both; } .copy h1 > span:nth-child(1) { animation-delay: .06s; } .copy h1 > span:nth-child(2) { animation-delay: .14s; }
-  .car { animation: drive .9s cubic-bezier(.16,.84,.24,1) .15s both; }
-  .big { animation: zoomin .8s cubic-bezier(.2,.8,.2,1) both; }
+  .car { animation: drive .9s cubic-bezier(.16,.84,.24,1) .15s both; } .big { animation: zoomin .8s cubic-bezier(.2,.8,.2,1) both; }
   .note, .tag-top, .script { animation: fadein .5s ease-out .8s both; }
   .speed b { animation: streak .7s ease-out both; } .speed b:nth-child(1) { animation-delay: .2s; } .speed b:nth-child(2) { animation-delay: .28s; } .speed b:nth-child(3) { animation-delay: .34s; } .speed b:nth-child(4) { animation-delay: .4s; }
   .hstripe { animation: wipe .7s cubic-bezier(.2,.8,.2,1) both; }
@@ -123,8 +88,7 @@ const badges = [
 .kick { display: block; font: 600 .72rem/1 'Oswald', sans-serif; letter-spacing: .38em; text-transform: uppercase; color: #222; margin-bottom: 18px; }
 h1, h2 { font-family: 'Anton', 'Oswald', sans-serif; font-style: italic; font-weight: 400; text-transform: uppercase; letter-spacing: .01em; color: #111; margin: 0; }
 h1 span, h2 span { display: block; line-height: 1.04; padding-top: .1em; } /* chừa chỗ cho dấu tiếng Việt chồng (Ỏ, Ệ, Ố) */
-h1 { font-size: clamp(3.4rem, 6vw, 5.4rem); } h2 { font-size: clamp(2.6rem, 3.8vw, 3.6rem); }
-.or { color: var(--v2-orange); }
+h1 { font-size: clamp(3.4rem, 6vw, 5.4rem); } h2 { font-size: clamp(2.6rem, 3.8vw, 3.6rem); } .or { color: var(--v2-orange); }
 .copy p, .pick-copy p { max-width: 400px; margin: 20px 0 26px; color: #2b2b2b; font-size: 1rem; line-height: 1.6; }
 
 /* HERO */
@@ -134,10 +98,8 @@ h1 { font-size: clamp(3.4rem, 6vw, 5.4rem); } h2 { font-size: clamp(2.6rem, 3.8v
 .series { position: absolute; right: 32px; top: 26px; color: #fff; font: 600 .66rem/1.4 'Oswald', sans-serif; letter-spacing: .26em; text-transform: uppercase; text-align: right; }
 .series b { display: block; font: italic 400 2rem/1.1 'Anton', sans-serif; letter-spacing: .02em; }
 .ghost { position: absolute; right: 30px; top: 104px; font: italic 400 2.2rem/1 'Anton', sans-serif; color: transparent; -webkit-text-stroke: 1.2px rgba(255,255,255,.7); letter-spacing: .04em; white-space: nowrap; }
-.grid { position: relative; z-index: 1; display: grid; grid-template-columns: 5fr 7fr; align-items: center; min-height: 540px; }
-.copy { position: relative; z-index: 3; padding: 48px 0 56px; }
-.cta { display: flex; gap: 14px; flex-wrap: wrap; } .cta .btn { height: 48px; padding: 0 22px; } .cta .btn b { margin-left: 10px; font-size: 1.1rem; }
-.stage { position: relative; height: 540px; }
+.grid { position: relative; z-index: 1; display: grid; grid-template-columns: 5fr 7fr; align-items: center; min-height: 540px; } .copy { position: relative; z-index: 3; padding: 48px 0 56px; }
+.cta { display: flex; gap: 14px; flex-wrap: wrap; } .cta .btn { height: 48px; padding: 0 22px; } .cta .btn b { margin-left: 10px; font-size: 1.1rem; } .stage { position: relative; height: 540px; }
 .tag-top { position: absolute; left: 0; top: 40px; z-index: 1; font: 600 .62rem/1.6 'Oswald', sans-serif; letter-spacing: .24em; text-transform: uppercase; color: #333; }
 .big { position: absolute; left: 21%; top: 6px; z-index: 0; font: italic 400 clamp(8.5rem, 12.5vw, 13.5rem)/1 'Anton', sans-serif; color: transparent; -webkit-text-stroke: 2px rgba(17,17,17,.85); letter-spacing: -.01em; white-space: nowrap; pointer-events: none; }
 .car { position: absolute; z-index: 2; left: 12%; right: -2%; bottom: 92px; }
@@ -151,53 +113,42 @@ h1 { font-size: clamp(3.4rem, 6vw, 5.4rem); } h2 { font-size: clamp(2.6rem, 3.8v
 .checker { display: block; width: 52px; height: 18px; background: conic-gradient(#111 25%, transparent 0 50%, #111 0 75%, transparent 0) 0 0/9px 9px; transform: skewX(-20deg); }
 
 /* TICKER */
-.ticker { background: #111; color: #eee; }
-.tk { display: flex; align-items: center; gap: 24px; height: 54px; }
+.ticker { background: #111; color: #eee; } .tk { display: flex; align-items: center; gap: 24px; height: 54px; }
 .flow { font: 500 .68rem 'Oswald', sans-serif; letter-spacing: .42em; text-transform: uppercase; color: #9a9a9a; white-space: nowrap; }
 .checker.sm { width: 38px; height: 13px; flex-shrink: 0; background: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0) 0 0/6.5px 6.5px; }
-.badges { list-style: none; display: flex; gap: 36px; margin-left: auto; }
-.badges li { display: flex; align-items: center; gap: 9px; font-size: .84rem; font-weight: 500; white-space: nowrap; }
+.badges { list-style: none; display: flex; gap: 36px; margin-left: auto; } .badges li { display: flex; align-items: center; gap: 9px; font-size: .84rem; font-weight: 500; white-space: nowrap; }
 .badges svg { color: var(--v2-orange); }
 
 /* CHỌN GU */
 .pick { display: grid; grid-template-columns: 270px 1fr; gap: 28px; padding-top: 48px; padding-bottom: 24px; align-items: stretch; }
-.pick-copy { align-self: center; } .pick-copy p { font-size: .95rem; }
-.cards { display: grid; grid-template-columns: 1fr 1fr 1fr 140px; gap: 0; height: 420px; }
+.pick-copy { align-self: center; } .pick-copy p { font-size: .95rem; } .cards { display: grid; grid-template-columns: 1fr 1fr 1fr 140px; gap: 0; height: 420px; }
 .ccard { position: relative; margin-right: -26px; overflow: hidden; color: #fff; background: #1a1a1a; display: flex; flex-direction: column; justify-content: space-between;
-  clip-path: polygon(26px 0, 100% 0, calc(100% - 26px) 100%, 0 100%); }
-.ccard + .ccard, .deal { margin-left: 8px; }
+  clip-path: polygon(26px 0, 100% 0, calc(100% - 26px) 100%, 0 100%); } .ccard + .ccard, .deal { margin-left: 8px; }
 .ccard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease-out; }
 .ccard::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, transparent 42%, rgba(0,0,0,.55) 64%, rgba(0,0,0,.9) 100%); }
 .num, .arr, .cc-bot { position: relative; z-index: 1; }
 .num { position: absolute; top: 18px; left: 40px; font: italic 400 1.5rem/1 'Anton', sans-serif; color: #fff; background: var(--v2-orange); padding: 6px 10px 4px; transform: skewX(-12deg); }
 .ccard > .arr { position: absolute; top: 18px; right: 40px; width: 34px; height: 34px; display: grid; place-items: center; background: #111; color: #fff; font-size: 1.1rem; }
-.ccard:hover > .arr { background: var(--v2-orange); }
-.cc-bot { margin-top: auto; padding: 0 44px 24px 26px; }
+.ccard:hover > .arr { background: var(--v2-orange); } .cc-bot { margin-top: auto; padding: 0 44px 24px 26px; }
 .cc-bot h3 { font: italic 600 1.5rem/1.2 'Oswald', sans-serif; color: #fff; margin: 0; white-space: nowrap; }
 .cc-bot .sub { display: block; font: 500 .66rem/1.5 'Oswald', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #ddd; margin: 4px 0 12px; }
 .cc-bot .nm { display: block; font: 500 .78rem/1.35 'Be Vietnam Pro', sans-serif; color: #f2f2f2; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cc-bot b { font: italic 400 1.8rem/1.05 'Anton', sans-serif; color: var(--v2-orange); }
-.ccard:hover, .deal:hover { color: #fff; }
+.cc-bot b { font: italic 400 1.8rem/1.05 'Anton', sans-serif; color: var(--v2-orange); } .ccard:hover, .deal:hover { color: #fff; }
 .deal { position: relative; background: var(--v2-orange); color: #fff; display: flex; flex-direction: column; gap: 6px; padding: 26px 18px 22px 30px;
-  clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%); transition: background-color .15s ease-out; }
-.deal:hover { background: #d94a0e; }
-.deal b { font: italic 400 2.2rem/1 'Anton', sans-serif; text-transform: uppercase; padding-top: .05em; }
-.deal strong { font: italic 400 2.6rem/1 'Anton', sans-serif; }
-.deal small { font: 600 .7rem/1.5 'Oswald', sans-serif; letter-spacing: .14em; text-transform: uppercase; }
-.deal .arr { margin: auto 0 0; }
+  clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%); transition: background-color .15s ease-out; } .deal:hover { background: #d94a0e; }
+.deal b { font: italic 400 2.2rem/1 'Anton', sans-serif; text-transform: uppercase; padding-top: .05em; } .deal strong { font: italic 400 2.6rem/1 'Anton', sans-serif; }
+.deal small { font: 600 .7rem/1.5 'Oswald', sans-serif; letter-spacing: .14em; text-transform: uppercase; } .deal .arr { margin: auto 0 0; }
 @media (max-width: 1365px) { .script { display: none; } }
 @media (max-width: 1000px) { .pick { grid-template-columns: 1fr; } .pick-copy p { max-width: 640px; } }
 @media (max-width: 1200px) { .pick { grid-template-columns: 220px 1fr; gap: 20px; } .cards { grid-template-columns: 1fr 1fr 1fr 110px; } .cc-bot h3 { font-size: 1.25rem; } .cc-bot b { font-size: 1.5rem; } .num { left: 34px; } .ccard > .arr { right: 34px; } .cc-bot .sub { display: none; } .deal { padding: 22px 10px 18px 28px; } .deal b { font-size: 1.6rem; } .deal strong { font-size: 1.85rem; } .deal small { font-size: .6rem; letter-spacing: .08em; } .tag-top { display: none; } .big { left: 4%; } .ghost { display: none; } }
 @media (max-width: 1100px) { .grid { grid-template-columns: 1fr 1fr; } .car { left: 0; right: 2%; bottom: 110px; } .badges { gap: 20px; } .badges li:nth-child(4) { display: none; } }
 @media (max-width: 860px) {
   .grid { grid-template-columns: 1fr; } .hpanel { width: 60%; top: auto; height: 420px; } .stage { height: 420px; } .car { bottom: 96px; }
-  .cards { grid-template-columns: 1fr 1fr; gap: 10px; } .ccard { min-height: 300px; margin: 0 !important; clip-path: none; } .deal { margin: 0; clip-path: none; }
-  .badges { display: none; }
+  .cards { grid-template-columns: 1fr 1fr; gap: 10px; } .ccard { min-height: 300px; margin: 0 !important; clip-path: none; } .deal { margin: 0; clip-path: none; } .badges { display: none; }
   .pick { grid-template-columns: 1fr; } .cards { height: auto; }
 }
 @media (max-width: 1000px) { .pick { grid-template-columns: 1fr; } }
 @media (max-width: 599px) {
-  .flow { white-space: normal; letter-spacing: .24em; min-width: 0; }
-  .cards { grid-template-columns: 1fr; } .ccard { min-height: 220px; } .deal { min-height: 140px; }
+  .flow { white-space: normal; letter-spacing: .24em; min-width: 0; } .cards { grid-template-columns: 1fr; } .ccard { min-height: 220px; } .deal { min-height: 140px; }
 }
 </style>

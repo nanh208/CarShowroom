@@ -1,18 +1,11 @@
 <template>
-  <div class="ret">
-    <div class="card box">
-      <div v-if="!r" class="spinner" />
-      <template v-else>
-        <div :class="['ic', r.success ? 'ok' : 'bad']" aria-hidden="true">{{ r.success ? '✓' : '✕' }}</div>
-        <h1>{{ r.success ? 'Thanh toán thành công' : 'Thanh toán chưa thành công' }}</h1>
-        <p class="muted">{{ r.message }}<template v-if="r.provider"> · {{ r.provider }}</template></p>
-        <p v-if="r.amount" class="amt money">{{ vnd(r.amount) }}</p>
-        <p v-if="!r.valid" class="alert alert-error small">Chữ ký phản hồi không hợp lệ — giao dịch không được ghi nhận.</p>
+  <div class="ret"><div class="card box"><div v-if="!r" class="spinner" /><template v-else><div :class="['ic', r.success ? 'ok' : 'bad']" aria-hidden="true">{{ r.success ? '✓' : '✕' }}</div>
+        <h1>{{ r.success ? 'Thanh toán thành công' : 'Thanh toán chưa thành công' }}</h1><p class="muted">{{ r.message }}<template v-if="r.provider"> · {{ r.provider }}</template></p>
+        <p v-if="r.amount" class="amt money">{{ vnd(r.amount) }}</p><p v-if="!r.valid" class="alert alert-error small">Chữ ký phản hồi không hợp lệ — giao dịch không được ghi nhận.</p>
         <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">
           <router-link v-if="r.orderCode" :to="`/orders/${r.orderCode}${r.success ? '?new=1' : ''}`" class="btn">Xem đơn hàng</router-link>
           <router-link v-if="r.orderCode && !r.success" :to="`/pay/${r.orderCode}`" class="btn btn-outline">Thử thanh toán lại</router-link>
-          <router-link to="/products" class="btn btn-outline">Tiếp tục mua sắm</router-link>
-        </div>
+          <router-link to="/products" class="btn btn-outline">Tiếp tục mua sắm</router-link></div>
       </template>
     </div>
   </div>

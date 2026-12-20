@@ -1,19 +1,14 @@
 <template>
-  <div class="slips">
-    <div class="bar no-print"><b>{{ orders.length }} phiếu đóng gói</b> <span class="muted">· khổ A4</span>
+  <div class="slips"><div class="bar no-print"><b>{{ orders.length }} phiếu đóng gói</b> <span class="muted">· khổ A4</span>
       <button class="btn btn-sm" @click="print">In phiếu</button><router-link to="/admin/orders" class="btn btn-sm btn-outline">← Đơn hàng</router-link></div>
-    <div v-if="!orders.length" class="muted no-print" style="padding:24px">Không có đơn nào được chọn.</div>
-    <section v-for="o in orders" :key="o.id" class="slip">
+    <div v-if="!orders.length" class="muted no-print" style="padding:24px">Không có đơn nào được chọn.</div><section v-for="o in orders" :key="o.id" class="slip">
       <header><div><b class="br">ARES TOYS</b><small>Phiếu đóng gói · Packing slip</small></div><div class="r"><b>{{ o.code }}</b><small>Đặt ngày {{ d(o.createdAt) }}</small><small v-if="o.shippingMethod">{{ o.shippingMethod === 'EXPRESS' ? 'GIAO NHANH' : 'Giao tiêu chuẩn' }}</small></div></header>
       <div class="to"><small>GIAO TỚI</small><b>{{ o.buyerName }}</b> · {{ o.phone }}<p>{{ o.shippingAddress }}</p></div>
       <table><thead><tr><th>✓</th><th>Sản phẩm</th><th>Phiên bản</th><th>SL</th></tr></thead>
         <tbody><tr v-for="i in o.items" :key="i.id"><td class="ck">☐</td><td>{{ i.productName }}</td><td>{{ i.variantName || '—' }}</td><td><b>{{ i.quantity }}</b></td></tr></tbody></table>
       <p class="tot">Tổng số sản phẩm: <b>{{ o.items.reduce((a, i) => a + i.quantity, 0) }}</b></p>
       <p v-if="o.giftWrap" class="gift">🎁 GÓI QUÀ — KHÔNG KÈM HOÁ ĐƠN GIÁ{{ o.giftMessage ? ' · Thiệp: “' + o.giftMessage + '”' : '' }}</p>
-      <p v-if="o.note" class="small">Ghi chú khách: {{ o.note }}</p>
-      <footer><span>Người đóng gói: ____________</span><span>Kiểm tra: ____________</span></footer>
-    </section>
-  </div>
+      <p v-if="o.note" class="small">Ghi chú khách: {{ o.note }}</p><footer><span>Người đóng gói: ____________</span><span>Kiểm tra: ____________</span></footer></section></div>
 </template>
 <script setup>
 // Phiếu đóng gói: /admin/packing?ids=1,2&auto=1

@@ -2,25 +2,19 @@
   <div>
     <div class="row between hd"><div><h1>Giao diện</h1><p class="muted small">Áp dụng cho <b>mọi khách truy cập</b>. Thay đổi được xem trước ngay trong khung bên phải; bấm “Lưu” để áp dụng toàn site.</p></div>
       <div class="row" style="gap:8px"><span v-if="dirty" class="badge badge-PENDING">Chưa lưu</span><button class="btn btn-outline" :disabled="!dirty || busy" @click="revert">Hoàn tác</button><button class="btn" :disabled="!dirty || busy" @click="save">{{ busy ? 'Đang lưu…' : 'Lưu & áp dụng' }}</button></div></div>
-    <div v-if="!f" class="sk" style="height:320px" />
-    <div v-else class="g">
-      <div class="col">
-        <section class="card">
-          <h3>Chủ đề & hiển thị</h3>
+    <div v-if="!f" class="sk" style="height:320px" /><div v-else class="g"><div class="col"><section class="card"><h3>Chủ đề & hiển thị</h3>
           <div class="fr"><span>Phiên bản giao diện</span><div class="seg"><button v-for="(l, k) in { v2: '2.0 Racing poster', v1: '1.0 Cổ điển' }" :key="k" :class="{ on: f.theme === k }" @click="f.theme = k">{{ l }}</button></div></div>
           <div class="fr"><span>Chế độ</span><div class="seg"><button :class="{ on: f.mode === 'light' }" @click="f.mode = 'light'">☀ Sáng</button><button :class="{ on: f.mode === 'dark' }" @click="f.mode = 'dark'">☾ Tối</button></div></div>
           <div class="fr"><span>Cỡ chữ</span><div class="seg"><button v-for="(s, i) in FONT_STEPS" :key="s" :class="{ on: f.fontScale === s }" :style="{ fontSize: (0.78 + i * 0.1) + 'rem' }" :aria-label="`Cỡ chữ ${Math.round(s * 100)}%`" @click="f.fontScale = s">A</button></div></div>
           <label class="fr"><span>Tương phản cao</span><input v-model="f.contrast" type="checkbox" class="tg" /></label>
           <label class="fr"><span>Hiển thị gọn (compact)</span><input type="checkbox" class="tg" :checked="f.density === 'compact'" @change="f.density = $event.target.checked ? 'compact' : 'comfy'" /></label>
-        </section>
-        <section class="card">
+        </section><section class="card">
           <div class="row between"><h3>Ảnh nền site</h3><button v-if="f.bgImage" class="btn btn-sm btn-outline" @click="Object.assign(f, BG_DEFAULT)">Bỏ ảnh nền</button></div>
           <div class="fr col1"><span>Ảnh (tải lên hoặc dán URL https)</span>
             <div class="row" style="gap:8px;width:100%"><input v-model.trim="f.bgImage" class="input" style="flex:1;min-width:0" placeholder="https://… hoặc /uploads/…" aria-label="URL ảnh nền" />
               <label class="btn btn-sm btn-outline">{{ upBusy ? 'Đang tải…' : 'Tải ảnh lên' }}<input type="file" accept="image/*" hidden @change="up" /></label></div>
             <div class="sugg"><button v-for="s in SAMPLES" :key="s" type="button" :style="{ backgroundImage: `url(${s})` }" :aria-label="'Dùng ảnh mẫu ' + s" @click="f.bgImage = s" /></div>
-            <small v-if="urlErr" class="err">{{ urlErr }}</small></div>
-          <template v-if="f.bgImage">
+            <small v-if="urlErr" class="err">{{ urlErr }}</small></div><template v-if="f.bgImage">
             <div class="fr"><span>Lớp phủ (độ đọc chữ) <b>{{ Math.round(f.bgOverlay * 100) }}%</b></span><input v-model.number="f.bgOverlay" type="range" min="0.3" max="0.95" step="0.05" aria-label="Độ phủ" /></div>
             <div class="fr"><span>Làm mờ <b>{{ f.bgBlur }}px</b></span><input v-model.number="f.bgBlur" type="range" min="0" max="20" step="1" aria-label="Làm mờ" /></div>
             <div class="fr"><span>Cách hiển thị</span><div class="seg"><button v-for="(l, k) in { cover: 'Phủ kín', contain: 'Vừa khung', repeat: 'Lặp lại' }" :key="k" :class="{ on: f.bgFit === k }" @click="f.bgFit = k">{{ l }}</button></div></div>
@@ -82,11 +76,9 @@ onBeforeUnmount(() => removeEventListener('beforeunload', leave))
 .fr input[type=range] { flex: 1 1 160px; max-width: 240px; accent-color: var(--primary); } .tg { width: 20px; height: 20px; accent-color: var(--primary); }
 .seg { display: inline-flex; border: 1px solid var(--border); flex-wrap: wrap; } .seg button { border: none; background: var(--surface); color: var(--text); padding: 7px 12px; font: 600 .8rem inherit; font-family: inherit; cursor: pointer; } .seg button.on { background: #111; color: #fff; }
 .sugg { display: flex; gap: 6px; } .sugg button { width: 64px; height: 40px; border: 1px solid var(--border); background-size: cover; background-position: center; cursor: pointer; }
-.err { color: var(--danger); } .warn { color: #b26a00; margin-top: 8px; } .danger { border-color: rgba(200,0,0,.25); }
-.pvw { position: sticky; top: 80px; }
+.err { color: var(--danger); } .warn { color: #b26a00; margin-top: 8px; } .danger { border-color: rgba(200,0,0,.25); } .pvw { position: sticky; top: 80px; }
 .frame { position: relative; overflow: hidden; height: 380px; border: 1px solid var(--border); margin-top: 8px; --pb: #f3efe6; --pt: #111; font-size: calc(14px * var(--pf)); }
-.frame.dark { --pb: #121212; --pt: #eee; }
-.pbg { position: absolute; inset: -10px; background-position: center; } .pov { position: absolute; inset: 0; background: var(--pb); }
+.frame.dark { --pb: #121212; --pt: #eee; } .pbg { position: absolute; inset: -10px; background-position: center; } .pov { position: absolute; inset: 0; background: var(--pb); }
 .pin { position: relative; padding: 16px; color: var(--pt); display: flex; flex-direction: column; gap: 10px; }
 .phd { display: flex; justify-content: space-between; gap: 8px; font-size: .78em; border-bottom: 2px solid var(--pt); padding-bottom: 8px; } .phd b.v2 { color: #ff6a00; font-style: italic; }
 .pin h2 { margin: 0; color: var(--pt); font-size: 1.7em; } .pin h2.v2 { font-family: 'Anton', sans-serif; font-style: italic; text-transform: uppercase; } .pin h2.v1 { font-family: 'Oswald', sans-serif; }

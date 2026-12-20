@@ -1,12 +1,7 @@
 <template>
-  <AuthShell>
-    <template v-if="step === 1">
-      <h2>Quên mật khẩu</h2>
-      <p class="small" style="color:#aaa;margin:4px 0 18px">Nhập email đã đăng ký, chúng tôi sẽ gửi mã xác thực.</p>
-      <form @submit.prevent="step = 2">
-        <div class="field"><label>Email</label><input v-model="email" class="input" type="email" required /></div>
-        <button class="btn btn-blue btn-block">Gửi mã xác thực</button>
-      </form>
+  <AuthShell><template v-if="step === 1"><h2>Quên mật khẩu</h2><p class="small" style="color:#aaa;margin:4px 0 18px">Nhập email đã đăng ký, chúng tôi sẽ gửi mã xác thực.</p>
+      <form @submit.prevent="step = 2"><div class="field"><label>Email</label><input v-model="email" class="input" type="email" required /></div>
+        <button class="btn btn-blue btn-block">Gửi mã xác thực</button></form>
     </template>
     <template v-else>
       <h2>Xác thực</h2>
@@ -27,6 +22,5 @@ import AuthShell from '../components/AuthShell.vue'
 const step = ref(1), email = ref('')
 </script>
 <style scoped>
-.otp { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 14px; }
-.otp .input { text-align: center; font-size: 1.2rem; padding: 10px 0; }
+.otp { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 14px; } .otp .input { text-align: center; font-size: 1.2rem; padding: 10px 0; }
 </style>

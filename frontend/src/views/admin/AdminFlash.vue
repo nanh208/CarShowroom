@@ -1,35 +1,21 @@
 <template>
-  <div>
-    <div class="row between"><h1>Flash sale</h1><button class="btn" @click="edit()">+ Tạo flash sale</button></div>
-    <div class="card table-wrap">
-      <table class="table">
-        <thead><tr><th>Sản phẩm</th><th>Giá flash</th><th>Đã bán</th><th>Thời gian</th><th>Trạng thái</th><th /></tr></thead>
-        <tbody><tr v-for="f in list" :key="f.id">
+  <div><div class="row between"><h1>Flash sale</h1><button class="btn" @click="edit()">+ Tạo flash sale</button></div><div class="card table-wrap"><table class="table">
+        <thead><tr><th>Sản phẩm</th><th>Giá flash</th><th>Đã bán</th><th>Thời gian</th><th>Trạng thái</th><th /></tr></thead><tbody><tr v-for="f in list" :key="f.id">
           <td>{{ f.productName }}</td><td><b>{{ vnd(f.salePrice) }}</b></td>
           <td>{{ f.sold }}/{{ f.quota }}<div class="bar"><i :style="{ width: Math.min(100, f.sold / (f.quota || 1) * 100) + '%' }" /></div></td>
           <td class="small">{{ dt(f.startTime) }} → {{ dt(f.endTime) }}</td>
           <td><span :class="['badge', f.live ? 'badge-COMPLETED' : 'badge-CANCELLED']">{{ f.live ? 'Đang chạy' : f.active ? (new Date(f.startTime) > new Date() ? 'Sắp diễn ra' : 'Kết thúc') : 'Tắt' }}</span></td>
           <td><div class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn btn-sm btn-outline" @click="edit(f)">Sửa</button><button class="btn btn-sm btn-danger" @click="remove(f)">Xoá</button></div></td>
-        </tr></tbody>
-      </table>
-    </div>
-    <div v-if="form" class="modal-bg" @click.self="form = null">
-      <div class="modal">
-        <h3>{{ form.id ? 'Sửa flash sale' : 'Tạo flash sale' }}</h3>
-        <div v-if="err" class="alert alert-error">{{ err }}</div>
-        <div class="field"><label>Sản phẩm</label>
-          <select v-model="form.productId" class="input"><option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }} — {{ vnd(p.price) }}</option></select></div>
-        <div class="form-grid">
+        </tr></tbody></table></div><div v-if="form" class="modal-bg" @click.self="form = null"><div class="modal"><h3>{{ form.id ? 'Sửa flash sale' : 'Tạo flash sale' }}</h3>
+        <div v-if="err" class="alert alert-error">{{ err }}</div><div class="field"><label>Sản phẩm</label>
+          <select v-model="form.productId" class="input"><option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }} — {{ vnd(p.price) }}</option></select></div><div class="form-grid">
           <div class="field"><label>Giá flash (đ)</label><input v-model.number="form.salePrice" type="number" class="input" /></div>
           <div class="field"><label>Số suất</label><input v-model.number="form.quota" type="number" class="input" /></div>
           <div class="field"><label>Bắt đầu</label><input v-model="form.startTime" type="datetime-local" class="input" /></div>
-          <div class="field"><label>Kết thúc</label><input v-model="form.endTime" type="datetime-local" class="input" /></div>
-        </div>
+          <div class="field"><label>Kết thúc</label><input v-model="form.endTime" type="datetime-local" class="input" /></div></div>
         <label class="check"><input v-model="form.active" type="checkbox" /> Kích hoạt</label>
-        <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn btn-outline" @click="form = null">Huỷ</button><button class="btn" @click="save">Lưu</button></div>
-      </div>
-    </div>
-  </div>
+        <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn btn-outline" @click="form = null">Huỷ</button><button class="btn" @click="save">Lưu</button></div></div>
+    </div></div>
 </template>
 <script setup>
 import { ref, onMounted } from 'vue'
