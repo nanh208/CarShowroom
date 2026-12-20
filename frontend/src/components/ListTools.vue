@@ -1,10 +1,7 @@
 <template>
-  <div class="lt">
-    <input v-model="p.q.value" class="input s" type="search" :placeholder="placeholder" :aria-label="placeholder" />
-    <slot />
+  <div class="lt"><input v-model="p.q.value" class="input s" type="search" :placeholder="placeholder" :aria-label="placeholder" /><slot />
     <select v-if="Object.keys(p.sorts).length" v-model="p.sort.value" class="input so" aria-label="Sắp xếp"><option v-for="(v, k) in p.sorts" :key="k" :value="k">{{ v.label }}</option></select>
-    <span class="muted small c">{{ p.total.value }} mục</span>
-  </div>
+    <span class="muted small c">{{ p.total.value }} mục</span></div>
 </template>
 <script setup>defineProps({ p: Object, placeholder: { type: String, default: 'Tìm…' } })</script>
 <style scoped>

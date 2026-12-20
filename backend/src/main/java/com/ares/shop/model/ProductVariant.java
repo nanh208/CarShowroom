@@ -1,6 +1,8 @@
 package com.ares.shop.model;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+
 /** Biến thể (màu / phiên bản) với giá và tồn kho riêng. */
 @Entity
 public class ProductVariant {

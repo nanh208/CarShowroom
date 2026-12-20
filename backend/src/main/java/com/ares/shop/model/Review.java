@@ -1,7 +1,9 @@
 package com.ares.shop.model;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+
 @Entity
 public class Review {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) public Long id;

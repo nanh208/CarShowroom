@@ -4,5 +4,5 @@ import jakarta.persistence.*;
 @Entity
 public class AppSetting {
     @Id public String k;
-    @Lob public String v;
+    @Column(length = 8000) public String v;
 }

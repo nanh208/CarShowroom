@@ -1,0 +1,125 @@
+package com.ares.shop.web;
+
+import com.ares.shop.model.*;
+import com.ares.shop.repo.*;
+import com.ares.shop.service.MailService;
+import com.ares.shop.service.NotifyService;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.security.SecureRandom;
+import java.time.*;
+import java.util.*;
+
+/** v12: phần thưởng (điểm danh, vòng quay, sinh nhật, huy hiệu), thông báo hàng loạt, dòng thời gian khách. */
+@RestController
+public class EngageController {
+    private final UserRepo users; private final PointRepo points; private final OrderRepo orders; private final ReviewRepo reviews; private final PromotionRepo promos;
+    private final ProductRepo products;
+    private final NotifyService notify; private final MailService mail;
+    private final SecureRandom rnd = new SecureRandom();
+
+    public EngageController(UserRepo users, PointRepo points, OrderRepo orders, ReviewRepo reviews, PromotionRepo promos, ProductRepo products,
+                            NotifyService notify, MailService mail) {
+        this.users = users; this.points = points; this.orders = orders; this.reviews = reviews; this.promos = promos; this.products = products;
+        this.notify = notify; this.mail = mail;
+    }
+
+    // ===== Phần thưởng =====
+    public static final int[] CHECKIN = {10, 10, 15, 15, 20, 25, 50}; // chuỗi 7 ngày
+    static final List<Object[]> SPIN = List.of(new Object[]{"5 điểm", 5, 30}, new Object[]{"10 điểm", 10, 25}, new Object[]{"20 điểm", 20, 15}, new Object[]{"50 điểm", 50, 5},
+            new Object[]{"Mã giảm 5%", -5, 10}, new Object[]{"Freeship 30k", -30, 10}, new Object[]{"Chúc may mắn lần sau", 0, 5});
+    static final List<Object[]> TIERS = List.of(new Object[]{"Đồng", 0L, "Tích 1 điểm / 10.000đ"}, new Object[]{"Bạc", 3_000_000L, "+5% điểm, quà sinh nhật x1.5"},
+            new Object[]{"Vàng", 10_000_000L, "+10% điểm, freeship mọi đơn ≥ 300k"}, new Object[]{"Kim cương", 20_000_000L, "+20% điểm, hỗ trợ ưu tiên, mời sự kiện ra mắt"});
+
+    private User me() { return users.findById(Current.user().id).orElseThrow(); }
+    private void addPoints(User u, int d, String reason) { u.points += d; users.save(u); PointTx t = new PointTx(); t.user = u; t.delta = d; t.reason = reason; points.save(t); }
+    private long spent(User u) { return orders.findByUserIdOrderByCreatedAtDesc(u.id).stream().filter(o -> o.status == Enums.OrderStatus.COMPLETED).mapToLong(o -> o.total).sum(); }
+
+    @GetMapping("/api/account/rewards")
+    public Map<String, Object> rewards() {
+        User u = me(); LocalDate today = LocalDate.now(); long spent = spent(u);
+        var my = orders.findByUserIdOrderByCreatedAtDesc(u.id); long revs = reviews.findAllByOrderByCreatedAtDesc().stream().filter(r -> r.user != null && r.user.id.equals(u.id)).count();
+        int streak = u.lastCheckin != null && !u.lastCheckin.isBefore(today.minusDays(1)) ? Optional.ofNullable(u.checkinStreak).orElse(0) : 0;
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("points", u.points); m.put("tier", u.tier); m.put("spent", spent);
+        m.put("tiers", TIERS.stream().map(t -> Map.of("name", t[0], "min", t[1], "perk", t[2])).toList());
+        Object[] next = TIERS.stream().filter(t -> (Long) t[1] > spent).findFirst().orElse(null);
+        m.put("nextTier", next == null ? null : Map.of("name", next[0], "need", (Long) next[1] - spent));
+        m.put("checkedToday", today.equals(u.lastCheckin)); m.put("streak", streak); m.put("checkinRewards", CHECKIN);
+        m.put("spunToday", today.equals(u.lastSpin)); m.put("spinPrizes", SPIN.stream().map(s -> s[0]).toList());
+        m.put("birthday", u.birthday);
+        boolean bdMonth = u.birthday != null && u.birthday.getMonth() == today.getMonth();
+        m.put("birthdayMonth", bdMonth); m.put("birthdayClaimed", Objects.equals(u.birthdayYearClaimed, today.getYear()));
+        long done = my.stream().filter(o -> o.status == Enums.OrderStatus.COMPLETED).count();
+        List<Map<String, Object>> badges = new ArrayList<>();
+        badge(badges, "first", "Đơn đầu tiên", "Hoàn tất đơn hàng đầu tiên", done >= 1);
+        badge(badges, "collector", "Nhà sưu tầm", "Hoàn tất 5 đơn hàng", done >= 5);
+        badge(badges, "critic", "Nhà phê bình", "Viết 3 đánh giá", revs >= 3);
+        badge(badges, "streak7", "Chăm chỉ", "Điểm danh 7 ngày liên tiếp", streak >= 7);
+        badge(badges, "bigspender", "Tay chơi", "Chi tiêu từ 10 triệu", spent >= 10_000_000);
+        badge(badges, "rc", "Dân RC", "Mua một mẫu xe điều khiển", my.stream().anyMatch(o -> o.status == Enums.OrderStatus.COMPLETED && o.items.stream().anyMatch(i -> i.productName != null && i.productName.matches("(?i).*(traxxas|kyosho|tamiya|rc|crawler).*"))));
+        badge(badges, "birthday", "Sinh nhật vui vẻ", "Nhận quà sinh nhật", u.birthdayYearClaimed != null);
+        m.put("badges", badges);
+        return m;
+    }
+    private static void badge(List<Map<String, Object>> l, String k, String n, String d, boolean got) { l.add(Map.of("key", k, "name", n, "desc", d, "earned", got)); }
+
+    @PostMapping("/api/account/checkin") @Transactional
+    public Map<String, Object> checkin() {
+        User u = me(); LocalDate today = LocalDate.now();
+        if (today.equals(u.lastCheckin)) throw ApiException.bad("Hôm nay bạn đã điểm danh rồi");
+        int streak = u.lastCheckin != null && u.lastCheckin.equals(today.minusDays(1)) ? Optional.ofNullable(u.checkinStreak).orElse(0) + 1 : 1;
+        int pts = CHECKIN[(streak - 1) % 7]; u.lastCheckin = today; u.checkinStreak = streak; addPoints(u, pts, "Điểm danh ngày " + streak);
+        return Map.of("points", pts, "streak", streak, "total", u.points);
+    }
+
+    @PostMapping("/api/account/spin") @Transactional
+    public Map<String, Object> spin() {
+        User u = me(); LocalDate today = LocalDate.now();
+        if (today.equals(u.lastSpin)) throw ApiException.bad("Mỗi ngày chỉ quay 1 lần — quay lại vào ngày mai nhé");
+        int total = SPIN.stream().mapToInt(s -> (Integer) s[2]).sum(), x = rnd.nextInt(total), idx = 0;
+        for (int i = 0; i < SPIN.size(); i++) { x -= (Integer) SPIN.get(i)[2]; if (x < 0) { idx = i; break; } }
+        Object[] p = SPIN.get(idx); int v = (Integer) p[1]; u.lastSpin = today; String code = null;
+        if (v > 0) addPoints(u, v, "Vòng quay may mắn");
+        else { users.save(u); if (v < 0) code = personalPromo(u, v == -5 ? Enums.VoucherKind.PERCENT : Enums.VoucherKind.FIXED, v == -5 ? 5 : 30_000, "SPIN", 7, "Quà vòng quay"); }
+        Map<String, Object> r = new LinkedHashMap<>(); r.put("index", idx); r.put("label", p[0]); r.put("points", Math.max(v, 0)); r.put("code", code); return r;
+    }
+    private String personalPromo(User u, Enums.VoucherKind kind, long value, String prefix, int days, String title) {
+        Promotion pr = new Promotion(); pr.code = ShopPlusController.genCode(prefix); pr.title = title + " — " + u.fullName; pr.kind = kind;
+        if (kind == Enums.VoucherKind.PERCENT) { pr.discountPercent = (int) value; pr.maxDiscount = 200_000; } else pr.amount = value;
+        pr.usageLimit = 1; pr.isPublic = false; pr.startDate = LocalDate.now(); pr.endDate = LocalDate.now().plusDays(days); pr.description = "Mã cá nhân, dùng 1 lần";
+        promos.save(pr); return pr.code;
+    }
+
+    @PutMapping("/api/account/birthday") @Transactional
+    public Map<String, Object> setBirthday(@RequestBody Map<String, String> b) {
+        User u = me(); if (u.birthday != null) throw ApiException.bad("Ngày sinh đã lưu — liên hệ hỗ trợ nếu cần sửa");
+        LocalDate d; try { d = LocalDate.parse(b.get("birthday")); } catch (Exception e) { throw ApiException.bad("Ngày sinh không hợp lệ"); }
+        if (d.isAfter(LocalDate.now()) || d.isBefore(LocalDate.now().minusYears(110))) throw ApiException.bad("Ngày sinh không hợp lệ");
+        u.birthday = d; users.save(u); return rewards();
+    }
+    @PostMapping("/api/account/birthday/claim") @Transactional
+    public Map<String, Object> claimBirthday() {
+        User u = me(); LocalDate t = LocalDate.now();
+        if (u.birthday == null || u.birthday.getMonth() != t.getMonth()) throw ApiException.bad("Quà sinh nhật chỉ nhận trong tháng sinh nhật");
+        if (Objects.equals(u.birthdayYearClaimed, t.getYear())) throw ApiException.bad("Bạn đã nhận quà sinh nhật năm nay");
+        u.birthdayYearClaimed = t.getYear(); int pts = "Đồng".equals(u.tier) || u.tier == null ? 200 : 300; addPoints(u, pts, "Quà sinh nhật " + t.getYear());
+        String code = personalPromo(u, Enums.VoucherKind.PERCENT, 15, "HPBD", 30, "Quà sinh nhật");
+        notify.send(u, "SYSTEM", "Chúc mừng sinh nhật! 🎂", "Bạn nhận " + pts + " điểm và mã " + code + " giảm 15% (30 ngày).", "/account?tab=rewards");
+        return Map.of("points", pts, "code", code);
+    }
+
+    // ===== Thông báo hàng loạt =====
+    public record Broadcast(String title, String body, String link, String audience) {}
+    @PostMapping("/api/admin/notifications/broadcast") @Transactional
+    public Map<String, Object> broadcast(@RequestBody Broadcast b) {
+        if (b.title() == null || b.title().isBlank() || b.body() == null || b.body().isBlank()) throw ApiException.bad("Nhập tiêu đề và nội dung");
+        String aud = Optional.ofNullable(b.audience()).orElse("ALL");
+        var targets = users.findAll().stream().filter(u -> u.role == Enums.Role.USER && !u.locked).filter(u -> switch (aud) {
+            case "ALL" -> true; case "GOLD" -> "Vàng".equals(u.tier) || "Kim cương".equals(u.tier); case "SILVER" -> "Bạc".equals(u.tier); case "BRONZE" -> u.tier == null || "Đồng".equals(u.tier);
+            default -> throw ApiException.bad("Đối tượng không hợp lệ"); }).toList();
+        targets.forEach(u -> notify.send(u, "SYSTEM", b.title().trim(), b.body().trim(), b.link() == null || b.link().isBlank() ? null : b.link().trim()));
+        return Map.of("sent", targets.size());
+    }
+}

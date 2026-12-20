@@ -1,7 +1,9 @@
 package com.ares.shop.web;
+
 import com.ares.shop.model.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
+
 public final class Current {
     private Current() {}
     public static User userOrNull() {

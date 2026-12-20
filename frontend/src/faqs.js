@@ -9,5 +9,4 @@ export const FAQS = [
   ['Vận chuyển', 'Bao lâu nhận được hàng?', 'Nội thành 1–2 ngày, các tỉnh 2–4 ngày. Theo dõi hành trình trong trang chi tiết đơn hàng.'],
   ['Đổi trả', 'Chính sách đổi trả?', 'Trong 7 ngày kể từ khi nhận hàng, gửi yêu cầu kèm ảnh ở trang đơn hàng. Lỗi nhà sản xuất được đổi mới, ARES chịu phí vận chuyển.'],
   ['Bảo hành', 'Tra cứu bảo hành ở đâu?', 'Vào Dịch vụ › Tra cứu bảo hành, nhập mã đơn và số điện thoại. Xe RC bảo hành 3–6 tháng, tay khiển 6–12 tháng.'],
-  ['Đấu giá', 'Đấu giá hàng hiếm hoạt động ra sao?', 'Đăng nhập, chọn phiên đang diễn ra và đặt giá ≥ giá hiện tại + bước giá. Đặt giá trong 2 phút cuối sẽ gia hạn phiên. Người thắng nhận đơn thanh toán tự động.'],
   ['Kỹ thuật', 'Bảo quản pin LiPo thế nào?', 'Dùng sạc cân bằng, không sạc qua đêm không giám sát, cất ở 3.8V/cell trong túi chống cháy, ngưng dùng khi pin phồng.']]
